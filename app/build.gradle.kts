@@ -11,9 +11,20 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.1-beta"
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    buildTypes {
+        release {
+            isDebuggable = false
+            // Keep JNI and extractor reflection intact until a minified build passes device tests.
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+    }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17

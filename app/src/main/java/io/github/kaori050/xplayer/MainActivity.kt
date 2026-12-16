@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import io.github.kaori050.xplayer.streaming.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
@@ -57,12 +59,26 @@ class MainActivity : ComponentActivity() {
                 onSurfaceVariant = Color(0xFFB4B4B4), outline = Color(0xFF777777)
             )) {
                 var online by rememberSaveable { mutableStateOf(false) }
+                var settings by rememberSaveable { mutableStateOf(false) }
+                if (settings) {
+                    AlertDialog(
+                        onDismissRequest = { settings = false },
+                        title = { Text("Настройки") },
+                        text = { Text("XX Player · " + BuildConfig.VERSION_NAME + "\nGPL-3.0-only") },
+                        confirmButton = { TextButton({ settings = false }) { Text("Закрыть") } }
+                    )
+                }
                 val screens = rememberSaveableStateHolder()
                 Scaffold(bottomBar = { controller?.let { NowPlaying(it) } }) { padding ->
                     Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-                        PrimaryTabRow(selectedTabIndex = if (online) 1 else 0) {
-                            Tab(!online, { online = false }, text = { Text("Моя музыка") })
-                            Tab(online, { online = true }, text = { Text("Стримминг") })
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            PrimaryTabRow(selectedTabIndex = if (online) 1 else 0, modifier = Modifier.weight(1f)) {
+                                Tab(!online, { online = false }, text = { Text("Моя музыка") })
+                                Tab(online, { online = true }, text = { Text("Стримминг") })
+                            }
+                            IconButton({ settings = true }, Modifier.semantics { contentDescription = "Настройки" }) {
+                                Text("⚙", style = MaterialTheme.typography.titleLarge)
+                            }
                         }
                         playerError?.let { message ->
                             TextButton({
