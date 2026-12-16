@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +49,7 @@ fun MyMusic(
         Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Моя музыка", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                TextButton(onClick = { editing = true }, enabled = enabled && library.tracks.isNotEmpty()) {
+                TextButton(onClick = { model.draftTracks.clear(); editing = true }, enabled = enabled && library.tracks.isNotEmpty()) {
                     Text("+ Альбом")
                 }
             }
@@ -76,6 +77,21 @@ fun MyMusic(
                     TextButton(onClick = { model.scan(Uri.parse(folder.uri)) }, enabled = enabled) {
                         Text("Обновить")
                     }
+                }
+            }
+            val missing = remember(library, album, state.missingGrants) {
+                val ids = album?.trackUris?.toHashSet().orEmpty()
+                library.folders.firstOrNull { source ->
+                    source.uri in state.missingGrants && when {
+                        album == null -> source.uri == folder?.uri
+                        album.folderUri != null -> source.uri == album.folderUri
+                        else -> source.tracks.any { it.uri in ids }
+                    }
+                }
+            }
+            if (missing != null) {
+                TextButton(enabled = enabled, onClick = { picker.launch(Uri.parse(missing.uri)) }) {
+                    Text("Вернуть доступ к папке «" + missing.name + "»")
                 }
             }
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -117,7 +133,8 @@ fun MyMusic(
             }
         }
     }
-    if (editing) AlbumDialog(state, model::create, onClose = { id ->
+    if (editing && state.ready) AlbumDialog(state, model.draftTracks, model::create, onClose = { id ->
+        model.draftTracks.clear()
         editing = false
         if (id != null) albumId = id
     })
@@ -186,14 +203,13 @@ private fun TrackRow(track: Track, selected: Boolean? = null, enabled: Boolean =
 }
 
 @Composable
-private fun AlbumDialog(state: MusicState, save: (Album) -> Unit, onClose: (String?) -> Unit) {
+private fun AlbumDialog(state: MusicState, checked: SnapshotStateList<String>, save: (Album) -> Unit, onClose: (String?) -> Unit) {
     val library = state.library
     val id = rememberSaveable { UUID.randomUUID().toString() }
     var name by rememberSaveable { mutableStateOf("") }
     var byFolder by rememberSaveable { mutableStateOf(false) }
     var folderUri by rememberSaveable { mutableStateOf(library.current?.uri) }
-    var checked by remember { mutableStateOf(arrayListOf<String>()) }
-    val selection = remember(checked) { checked.toHashSet() }
+    val selection = remember(checked.toList()) { checked.toHashSet() }
     val hasSongs = if (byFolder) library.folders.any { it.uri == folderUri && it.tracks.isNotEmpty() }
         else checked.isNotEmpty()
     LaunchedEffect(library, id) { if (library.albums.any { it.id == id }) onClose(id) }
@@ -222,9 +238,7 @@ private fun AlbumDialog(state: MusicState, save: (Album) -> Unit, onClose: (Stri
                         items(library.tracks, key = { it.uri }) { song ->
                             val marked = song.uri in selection
                             TrackRow(song, marked) {
-                                checked = ArrayList(checked).apply {
-                                    if (marked) remove(song.uri) else add(song.uri)
-                                }
+                                if (marked) checked.remove(song.uri) else checked.add(song.uri)
                             }
                         }
                     }

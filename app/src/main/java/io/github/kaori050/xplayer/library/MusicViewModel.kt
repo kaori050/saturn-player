@@ -2,6 +2,7 @@ package io.github.kaori050.xplayer.library
 
 import android.app.Application
 import android.net.Uri
+import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -15,7 +16,8 @@ data class MusicState(
     val library: MusicLibrary = MusicLibrary(),
     val busy: Boolean = false,
     val ready: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val missingGrants: Set<String> = emptySet()
 )
 
 class MusicViewModel(app: Application) : AndroidViewModel(app) {
@@ -24,7 +26,25 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
     private val state = MutableStateFlow(MusicState())
     val ui = state.asStateFlow()
 
+    // Keep large selections out of the activity saved-state Bundle.
+    internal val draftTracks = mutableStateListOf<String>()
+
     init { load() }
+
+    private fun missingGrants(library: MusicLibrary): Set<String> {
+        val granted = getApplication<Application>().contentResolver.persistedUriPermissions
+            .filter { it.isReadPermission }.mapTo(hashSetOf()) { it.uri.toString() }
+        return library.folders.map { it.uri }.filterNot { it in granted }.toSet()
+    }
+
+    fun checkAccess() {
+        val snapshot = state.value
+        if (!snapshot.ready || snapshot.busy) return
+        viewModelScope.launch {
+            val missing = withContext(Dispatchers.IO) { missingGrants(snapshot.library) }
+            if (state.value === snapshot) state.value = snapshot.copy(missingGrants = missing)
+        }
+    }
 
     fun load() = update("Не удалось прочитать медиатеку", loading = true) { store.load() }
 
@@ -52,9 +72,9 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
                 val result = withContext(Dispatchers.IO) {
                     val next = change(old.library)
                     if (!loading) store.save(next)
-                    next
+                    MusicState(next, ready = true, missingGrants = missingGrants(next))
                 }
-                state.value = MusicState(result, ready = true)
+                state.value = result
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

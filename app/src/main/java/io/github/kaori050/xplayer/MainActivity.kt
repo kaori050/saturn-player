@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        ViewModelProvider(this)[MusicViewModel::class.java].checkAccess()
         connect()
     }
 
