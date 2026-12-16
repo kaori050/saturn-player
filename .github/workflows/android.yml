@@ -49,7 +49,30 @@ jobs:
           assert suites
           print("Unit tests:", sum(int(root.attrib["tests"]) for root in suites))
           PY
-      - name: Boot Android 10 and check the release build
+      - name: Store unsigned output for the disposable emulator
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        timeout-minutes: 12
+        uses: actions/upload-artifact@v6
+        with:
+          name: unsigned-emulator-input
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+  smoke:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v7
+        with:
+          name: unsigned-emulator-input
+          path: app/build/outputs/apk/release
+      - name: Boot Android 10 and check the release build
         run: bash scripts/smoke.sh

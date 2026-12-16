@@ -5,7 +5,21 @@ test "${GITHUB_ACTIONS:-}" = true
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/build-tools/37.0.0:$PATH"
 image='system-images;android-29;google_apis;x86_64'
 sdkmanager "emulator" "$image" >/dev/null
-echo no | avdmanager create avd --name xx29 --package "$image" --force
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd --name xx29 --package "$image" --device pixel --force --path "$ANDROID_AVD_HOME/xx29.avd"
+avdmanager list avd
+if ! test -s "$ANDROID_AVD_HOME/xx29.ini"; then
+  ini=$(find "$HOME" "$RUNNER_TEMP" -name xx29.ini -print -quit)
+  if [[ -n "$ini" ]]; then
+    export ANDROID_AVD_HOME="$(dirname "$ini")"
+  else
+    test -s "$ANDROID_AVD_HOME/xx29.avd/config.ini"
+    printf 'avd.ini.encoding=UTF-8\npath=%s/xx29.avd\ntarget=android-29\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/xx29.ini"
+  fi
+fi
+emulator -list-avds | grep -Fx xx29
 sudo chown "$(id -u)" /dev/kvm
 adb start-server
 emulator -avd xx29 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
@@ -30,12 +44,15 @@ adb shell svc data disable
 for attempt in 1 2; do
   adb shell am force-stop "$app"
   adb shell am start -W -n "$app/.MainActivity"
-  sleep 5
+  sleep 8
   adb logcat -b crash -d
   adb shell pidof "$app"
   adb shell uiautomator dump /sdcard/xx.xml
   adb exec-out cat /sdcard/xx.xml > "$RUNNER_TEMP/tree.xml"
+  python3 -c 'import xml.etree.ElementTree as ET, sys; print([e.get("text") for e in ET.parse(sys.argv[1]).iter() if e.get("text")])' "$RUNNER_TEMP/tree.xml"
   grep -q 'Моя музыка' "$RUNNER_TEMP/tree.xml"
   grep -q 'Стримминг' "$RUNNER_TEMP/tree.xml"
   grep -q 'Выбрать папку' "$RUNNER_TEMP/tree.xml"
 done
+
+python3 scripts/probe.py
