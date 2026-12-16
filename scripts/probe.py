@@ -152,16 +152,25 @@ def playback():
     time.sleep(2)
     if APP not in shell("dumpsys", "notification"):
         raise RuntimeError("Playback notification not found")
-    shell("input","keyevent","223")
-    time.sleep(2)
+    try:
+        shell("input","keyevent","223")
+        time.sleep(4)
+        session = shell("dumpsys", "media_session")
+        if "SaturnSample1" not in session or "state=3" not in session:
+            raise RuntimeError("Playback stopped while screen off")
+        print("PASS: screen-off media session playing")
+    finally:
+        shell("input","keyevent","224")
+        shell("wm","dismiss-keyguard")
+        shell("input","keyevent","82")
+        time.sleep(2)
     shell("input", "keyevent", "87")
-    time.sleep(3)
+    time.sleep(4)
     sessions = shell("dumpsys", "media_session")
+    print([x.strip() for x in sessions.splitlines() if "state=PlaybackState" in x or "SaturnSample" in x][:5])
     if "SaturnSample2" not in sessions or "state=3" not in sessions:
         raise RuntimeError("Could not confirm background skip and playback")
     print("PASS: playback, notification, background and media next")
-    shell("input","keyevent","224")
-    shell("input","keyevent","82")
     shell("input", "keyevent", "127")
     launch()
     expect("SaturnSample2")
