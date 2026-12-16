@@ -1,0 +1,89 @@
+package io.github.kaori050.xplayer
+
+import android.content.ComponentName
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.*
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import io.github.kaori050.xplayer.library.*
+import io.github.kaori050.xplayer.playback.PlaybackService
+
+@UnstableApi
+class MainActivity : ComponentActivity() {
+    private var connection: ListenableFuture<MediaController>? = null
+    private var controller by mutableStateOf<MediaController?>(null)
+    private var playerError by mutableStateOf<String?>(null)
+    private val listener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            playerError = "Не удалось воспроизвести файл. Проверьте доступ к папке и формат."
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val model = ViewModelProvider(this)[MusicViewModel::class.java]
+        setContent {
+            val state by model.ui.collectAsStateWithLifecycle()
+            MaterialTheme(colorScheme = darkColorScheme(
+                background = Color(0xFF131313), surface = Color(0xFF191919),
+                surfaceContainerHigh = Color(0xFF282828), surfaceVariant = Color(0xFF323232),
+                primary = Color(0xFFE2E2E2), onPrimary = Color(0xFF151515),
+                secondaryContainer = Color(0xFF414141), onSecondaryContainer = Color.White,
+                onBackground = Color(0xFFF2F2F2), onSurface = Color(0xFFF2F2F2),
+                onSurfaceVariant = Color(0xFFB4B4B4), outline = Color(0xFF777777)
+            )) {
+                MyMusic(state, model, controller, playerError) {
+                    if (controller == null) connect()
+                    playerError = null
+                }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        connect()
+    }
+
+    private fun connect() {
+        disconnect()
+        val token = SessionToken(this, ComponentName(this, PlaybackService::class.java))
+        val future = MediaController.Builder(this, token).buildAsync()
+        connection = future
+        future.addListener({
+            if (connection === future) {
+                try {
+                    controller = future.get().also { it.addListener(listener) }
+                    playerError = null
+                } catch (_: Exception) {
+                    playerError = "Сервис недоступен. Нажмите, чтобы повторить."
+                }
+            }
+        }, mainExecutor)
+    }
+
+    private fun disconnect() {
+        controller?.removeListener(listener)
+        controller = null
+        val old = connection
+        connection = null
+        old?.let { MediaController.releaseFuture(it) }
+    }
+
+    override fun onStop() {
+        disconnect()
+        super.onStop()
+    }
+}
