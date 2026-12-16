@@ -5,8 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import io.github.kaori050.xplayer.streaming.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModelProvider
@@ -26,14 +30,22 @@ class MainActivity : ComponentActivity() {
     private var playerError by mutableStateOf<String?>(null)
     private val listener = object : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {
-            playerError = "Не удалось воспроизвести файл. Проверьте доступ к папке и формат."
+            playerError = if (controller?.currentMediaItem?.mediaId?.startsWith("stream:") == true)
+                "Поток недоступен. Проверьте сеть или выберите другой результат."
+            else "Не удалось воспроизвести файл. Проверьте доступ к папке и формат."
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING) playerError = null
         }
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val model = ViewModelProvider(this)[MusicViewModel::class.java]
+        val streaming = ViewModelProvider(this)[StreamViewModel::class.java]
         setContent {
             val state by model.ui.collectAsStateWithLifecycle()
             MaterialTheme(colorScheme = darkColorScheme(
@@ -44,9 +56,27 @@ class MainActivity : ComponentActivity() {
                 onBackground = Color(0xFFF2F2F2), onSurface = Color(0xFFF2F2F2),
                 onSurfaceVariant = Color(0xFFB4B4B4), outline = Color(0xFF777777)
             )) {
-                MyMusic(state, model, controller, playerError) {
-                    if (controller == null) connect()
-                    playerError = null
+                var online by rememberSaveable { mutableStateOf(false) }
+                val screens = rememberSaveableStateHolder()
+                Scaffold(bottomBar = { controller?.let { NowPlaying(it) } }) { padding ->
+                    Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                        PrimaryTabRow(selectedTabIndex = if (online) 1 else 0) {
+                            Tab(!online, { online = false }, text = { Text("Моя музыка") })
+                            Tab(online, { online = true }, text = { Text("Стримминг") })
+                        }
+                        playerError?.let { message ->
+                            TextButton({
+                                if (controller == null) connect()
+                                playerError = null
+                            }) { Text(message) }
+                        }
+                        screens.SaveableStateProvider(online) {
+                            if (online) {
+                                val streams by streaming.ui.collectAsStateWithLifecycle()
+                                StreamingScreen(streaming, streams, controller)
+                            } else MyMusic(state, model, controller)
+                        }
+                    }
                 }
             }
         }

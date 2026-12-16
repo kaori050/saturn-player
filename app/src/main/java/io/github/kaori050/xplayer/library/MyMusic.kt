@@ -25,8 +25,7 @@ import java.util.UUID
 
 @Composable
 fun MyMusic(
-    state: MusicState, model: MusicViewModel, player: Player?,
-    playerError: String?, dismissPlayerError: () -> Unit
+    state: MusicState, model: MusicViewModel, player: Player?
 ) {
     val library = state.library
     var folderMenu by remember { mutableStateOf(false) }
@@ -45,89 +44,86 @@ fun MyMusic(
     }
     val enabled = state.ready && !state.busy
     BackHandler(enabled = album != null && !editing) { albumId = null }
-    Scaffold(bottomBar = { if (player != null) NowPlaying(player) }) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Моя музыка", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                TextButton(onClick = { model.draftTracks.clear(); editing = true }, enabled = enabled && library.tracks.isNotEmpty()) {
-                    Text("+ Альбом")
-                }
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Медиатека", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            TextButton(onClick = { model.draftTracks.clear(); editing = true }, enabled = enabled && library.tracks.isNotEmpty()) {
+                Text("+ Альбом")
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    OutlinedButton(
-                        onClick = { if (folder == null) picker.launch(null) else folderMenu = true },
-                        enabled = enabled
-                    ) { SingleLine(folder?.let { it.name + "  ▾" } ?: "Выбрать папку") }
-                    DropdownMenu(expanded = folderMenu, onDismissRequest = { folderMenu = false }) {
-                        library.folders.forEach { item ->
-                            DropdownMenuItem(text = { SingleLine(item.name) }, onClick = {
-                                folderMenu = false
-                                albumId = null
-                                model.select(item)
-                            })
-                        }
-                        DropdownMenuItem(text = { Text("+ Добавить папку") }, onClick = {
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = { if (folder == null) picker.launch(null) else folderMenu = true },
+                    enabled = enabled
+                ) { SingleLine(folder?.let { it.name + "  ▾" } ?: "Выбрать папку") }
+                DropdownMenu(expanded = folderMenu, onDismissRequest = { folderMenu = false }) {
+                    library.folders.forEach { item ->
+                        DropdownMenuItem(text = { SingleLine(item.name) }, onClick = {
                             folderMenu = false
-                            picker.launch(null)
+                            albumId = null
+                            model.select(item)
                         })
                     }
-                }
-                if (folder != null && album == null) {
-                    TextButton(onClick = { model.scan(Uri.parse(folder.uri)) }, enabled = enabled) {
-                        Text("Обновить")
-                    }
-                }
-            }
-            val missing = remember(library, album, state.missingGrants) {
-                val ids = album?.trackUris?.toHashSet().orEmpty()
-                library.folders.firstOrNull { source ->
-                    source.uri in state.missingGrants && when {
-                        album == null -> source.uri == folder?.uri
-                        album.folderUri != null -> source.uri == album.folderUri
-                        else -> source.tracks.any { it.uri in ids }
-                    }
+                    DropdownMenuItem(text = { Text("+ Добавить папку") }, onClick = {
+                        folderMenu = false
+                        picker.launch(null)
+                    })
                 }
             }
-            if (missing != null) {
-                TextButton(enabled = enabled, onClick = { picker.launch(Uri.parse(missing.uri)) }) {
-                    Text("Вернуть доступ к папке «" + missing.name + "»")
+            if (folder != null && album == null) {
+                TextButton(onClick = { model.scan(Uri.parse(folder.uri)) }, enabled = enabled) {
+                    Text("Обновить")
                 }
             }
-            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (state.error != null && !editing) {
-                TextButton(onClick = { if (state.ready) model.dismissError() else model.load() }) {
-                    Text(state.error + if (state.ready) " ×" else " · Повторить")
+        }
+        val missing = remember(library, album, state.missingGrants) {
+            val ids = album?.trackUris?.toHashSet().orEmpty()
+            library.folders.firstOrNull { source ->
+                source.uri in state.missingGrants && when {
+                    album == null -> source.uri == folder?.uri
+                    album.folderUri != null -> source.uri == album.folderUri
+                    else -> source.tracks.any { it.uri in ids }
                 }
             }
-            if (playerError != null) TextButton(onClick = dismissPlayerError) { Text(playerError) }
-            if (library.albums.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { FilterChip(album == null, { albumId = null }, { Text("Папка") }) }
-                    items(library.albums, key = { it.id }) { item ->
-                        FilterChip(album == item, { albumId = item.id }, { SingleLine(item.name) })
-                    }
+        }
+        if (missing != null) {
+            TextButton(enabled = enabled, onClick = { picker.launch(Uri.parse(missing.uri)) }) {
+                Text("Вернуть доступ к папке «" + missing.name + "»")
+            }
+        }
+        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.error != null && !editing) {
+            TextButton(onClick = { if (state.ready) model.dismissError() else model.load() }) {
+                Text(state.error + if (state.ready) " ×" else " · Повторить")
+            }
+        }
+        if (library.albums.isNotEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { FilterChip(album == null, { albumId = null }, { Text("Папка") }) }
+                items(library.albums, key = { it.id }) { item ->
+                    FilterChip(album == item, { albumId = item.id }, { SingleLine(item.name) })
                 }
             }
-            if (tracks.isEmpty() && enabled) {
-                Text(when {
-                    album != null -> "Треки альбома недоступны. Обновите исходную папку."
-                    folder == null -> "Выберите папку с музыкой. Вложенные папки тоже попадут в список."
-                    else -> "В этой папке нет треков."
-                }, Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else if (tracks.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text((album?.name ?: "Треки") + " · " + tracks.size, Modifier.weight(1f),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(enabled = player != null, onClick = { player?.playList(tracks, 0) }) {
-                        Text("Слушать всё")
-                    }
+        }
+        if (tracks.isEmpty() && enabled) {
+            Text(when {
+                album != null -> "Треки альбома недоступны. Обновите исходную папку."
+                folder == null -> "Выберите папку с музыкой. Вложенные папки тоже попадут в список."
+                else -> "В этой папке нет треков."
+            }, Modifier.padding(vertical = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (tracks.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text((album?.name ?: "Треки") + " · " + tracks.size, Modifier.weight(1f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TextButton(enabled = player != null, onClick = { player?.playList(tracks, 0) }) {
+                    Text("Слушать всё")
                 }
-                key(albumId, folder?.uri) {
-                    LazyColumn(Modifier.weight(1f)) {
-                        itemsIndexed(tracks, key = { _, track -> track.uri }) { index, track ->
-                            TrackRow(track, enabled = player != null) { player?.playList(tracks, index) }
-                        }
+            }
+            key(albumId, folder?.uri) {
+                LazyColumn(Modifier.weight(1f)) {
+                    itemsIndexed(tracks, key = { _, track -> track.uri }) { index, track ->
+                        TrackRow(track, enabled = player != null) { player?.playList(tracks, index) }
                     }
                 }
             }
@@ -152,7 +148,7 @@ private fun Player.playList(tracks: List<Track>, index: Int) {
 }
 
 @Composable
-private fun NowPlaying(player: Player) {
+internal fun NowPlaying(player: Player) {
     var current by remember(player) { mutableStateOf(player.currentMediaItem) }
     var playing by remember(player) { mutableStateOf(player.playWhenReady && player.playbackState != Player.STATE_ENDED) }
     DisposableEffect(player) {

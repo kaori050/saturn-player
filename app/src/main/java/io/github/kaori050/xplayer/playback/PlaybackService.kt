@@ -1,5 +1,7 @@
 package io.github.kaori050.xplayer.playback
 
+import io.github.kaori050.xplayer.streaming.PlayerSources
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
@@ -9,6 +11,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -26,7 +29,11 @@ class PlaybackService : MediaSessionService() {
             .setEnableDecoderFallback(true)
         val dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), files)
         val player = ExoPlayer.Builder(this, renderers)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSources))
+            .setMediaSourceFactory(PlayerSources(DefaultMediaSourceFactory(dataSources)))
+            .setUseLazyPreparation(true)
+            .setLoadControl(DefaultLoadControl.Builder()
+                .setBufferDurationsMsForStreaming(10_000, 25_000, 1_000, 2_500)
+                .build())
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -37,8 +44,26 @@ class PlaybackService : MediaSessionService() {
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
         player.addListener(object : Player.Listener {
+            private var retried: String? = null
+
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                if (mediaItem?.mediaId != retried) retried = null
+            }
+
             override fun onPlayerError(error: PlaybackException) {
-                // Leave the error visible to controllers and prevent automatic retry loops.
+                val song = player.currentMediaItem
+                val http = generateSequence<Throwable>(error) { it.cause }
+                    .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+                if (song != null && song.mediaId.startsWith("stream:") &&
+                    http?.responseCode in setOf(401, 403, 410) && retried != song.mediaId) {
+                    retried = song.mediaId
+                    val position = player.currentPosition.coerceAtLeast(0)
+                    val index = player.currentMediaItemIndex
+                    player.replaceMediaItem(index, song)
+                    player.seekTo(index, position)
+                    player.prepare()
+                    return
+                }
                 player.pause()
             }
         })
