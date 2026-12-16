@@ -18,7 +18,8 @@ import java.io.IOException
 
 internal fun Song.item(): MediaItem = MediaItem.Builder().setMediaId(id)
     .setUri(Uri.Builder().scheme("xxstream").authority(source.name).appendQueryParameter("page", page).build())
-    .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(author).build())
+    .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(author)
+        .setDurationMs(seconds.takeIf { it>0 }?.times(1000L)).setArtworkUri(cover?.let { Uri.parse(it) }).build())
     .build()
 
 @UnstableApi

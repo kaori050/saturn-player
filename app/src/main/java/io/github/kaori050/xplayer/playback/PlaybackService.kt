@@ -63,7 +63,7 @@ class PlaybackService : MediaSessionService() {
             if(minutes>0) handler.postDelayed(sleep,minutes*60000L)
         }
         // Keep the software PCM chain active so EQ can be enabled mid-track.
-        val renderers = object:NextRenderersFactory(this) {
+        val renderers = object:NextRenderersFactory(this@PlaybackService) {
             override fun buildAudioSink(context:android.content.Context, enableFloatOutput:Boolean,
                 enableAudioOutputPlaybackParams:Boolean):AudioSink =
                 DefaultAudioSink.Builder(context)

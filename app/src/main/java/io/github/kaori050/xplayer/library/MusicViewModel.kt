@@ -61,6 +61,13 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         it.copy(albums = it.albums + album)
     }
 
+    fun change(id:String, uris:List<String>, remove:Boolean=false) = update("Не удалось обновить подборку") { lib ->
+        val old=lib.albums.find { it.id==id && it.folderUri==null }
+            ?: Album("Избранное",null,emptyList(),id)
+        val next=if(remove) old.trackUris-uris.toSet() else (old.trackUris+uris).distinct()
+        lib.copy(albums=lib.albums.filterNot { it.id==id }+old.copy(trackUris=next))
+    }
+
     fun dismissError() { state.value = state.value.copy(error = null) }
 
     private fun update(message: String, loading: Boolean = false, change: suspend (MusicLibrary) -> MusicLibrary) {

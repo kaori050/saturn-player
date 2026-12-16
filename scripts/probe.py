@@ -43,7 +43,7 @@ def launch():
 def playlists():
     launch()
     tap("Настройки")
-    expect("0.1-beta")
+    expect("0.2-beta")
     tap("Закрыть")
     tap("Стримминг")
     tap("+ Плейлист")
@@ -60,6 +60,12 @@ def playlists():
         y = str((y1+y2)//2)
         shell("input", "swipe", str(x2), y, "10", y, "500")
     expect("OfflineMix")
+
+def screenshot(name):
+    time.sleep(1)
+    Path("screenshots").mkdir(exist_ok=True)
+    data = subprocess.check_output(["adb","exec-out","screencap","-p"])
+    Path("screenshots",name+".png").write_bytes(data)
 
 def playback():
     launch()
@@ -85,6 +91,24 @@ def playback():
     tap("Слушать всё")
     time.sleep(4)
     expect("Пауза")
+    screenshot("mini")
+    bounds = next(b for t,b in screen() if "Пауза" in t)
+    x1,y1,x2,y2 = map(int,re.findall(r"\d+",bounds))
+    shell("input","tap",str(x1//2),str((y1+y2)//2))
+    expect("Меню")
+    screenshot("player")
+    tap("Очередь")
+    expect("Сохранить")
+    screenshot("queue")
+    tap("Очередь")
+    tap("Меню")
+    tap("Эквалайзер")
+    expect("Сброс")
+    tap("Flat  ▾")
+    tap("Bass Boost")
+    screenshot("equalizer")
+    tap("Закрыть эквалайзер")
+    print("PASS: expanded player, queue and preset selection")
     shell("input", "keyevent", "3")
     time.sleep(2)
     if APP not in shell("dumpsys", "notification"):

@@ -72,7 +72,8 @@ internal object StreamCatalog {
         } else search.getPage(next)
         val songs = page.items.filterIsInstance<StreamInfoItem>()
             .filter { it.url.startsWith("https://") }
-            .map { Song(source, it.url, it.name, it.uploaderName.orEmpty(), it.duration) }
+            .map { Song(source, it.url, it.name, it.uploaderName.orEmpty(), it.duration,
+                it.thumbnails.minByOrNull { image -> kotlin.math.abs(image.width-512) }?.url?.takeIf { url -> url.startsWith("https://") }) }
         return Results(songs, page.nextPage?.takeIf { Page.isValid(it) })
     }
 

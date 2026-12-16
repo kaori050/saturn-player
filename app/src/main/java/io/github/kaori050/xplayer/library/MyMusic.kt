@@ -139,42 +139,12 @@ fun MyMusic(
 private fun Player.playList(tracks: List<Track>, index: Int) {
     val items = tracks.map { song ->
         MediaItem.Builder().setMediaId(song.uri).setUri(song.uri)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(song.title).setArtist(song.artist).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(song.title).setArtist(song.artist).setDurationMs(song.durationMs.takeIf { it>0 }).build())
             .build()
     }
     setMediaItems(items, index, 0L)
     prepare()
     play()
-}
-
-@Composable
-internal fun NowPlaying(player: Player) {
-    var current by remember(player) { mutableStateOf(player.currentMediaItem) }
-    var playing by remember(player) { mutableStateOf(player.playWhenReady && player.playbackState != Player.STATE_ENDED) }
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                current = player.currentMediaItem
-                playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
-            }
-        }
-        player.addListener(listener)
-        onDispose { player.removeListener(listener) }
-    }
-    val song = current ?: return
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { SingleLine(song.mediaMetadata.title?.toString().orEmpty()) }
-            TextButton(onClick = {
-                if (playing) player.pause() else {
-                    if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(0)
-                    if (player.playbackState == Player.STATE_IDLE) player.prepare()
-                    player.play()
-                }
-            }) { Text(if (playing) "Пауза" else "Играть") }
-        }
-    }
 }
 
 @Composable

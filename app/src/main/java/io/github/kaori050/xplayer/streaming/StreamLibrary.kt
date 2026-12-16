@@ -7,7 +7,7 @@ import java.util.UUID
 enum class Catalog(val label: String) { YT("YouTube Music"), SC("SoundCloud") }
 
 data class Song(
-    val source: Catalog, val page: String, val title: String, val author: String, val seconds: Long
+    val source: Catalog, val page: String, val title: String, val author: String, val seconds: Long, val cover:String?=null
 ) {
     val id get() = "stream:${source.name}:$page"
 }
@@ -32,7 +32,7 @@ data class StreamLibrary(
     fun encode(): String {
         fun entries(songs: List<Song>) = JSONArray(songs.map {
             JSONObject().put("source", it.source.name).put("page", it.page)
-                .put("title", it.title).put("author", it.author).put("seconds", it.seconds)
+                .put("title", it.title).put("author", it.author).put("seconds", it.seconds).put("cover",it.cover)
         })
         return JSONObject().put("version", 1).put("favorites", entries(favorites))
             .put("mixes", JSONArray(mixes.map {
@@ -47,7 +47,7 @@ data class StreamLibrary(
             fun songs(array: JSONArray) = List(array.length()) { index ->
                 val t = array.getJSONObject(index)
                 Song(Catalog.valueOf(t.getString("source")), t.getString("page"),
-                    t.getString("title"), t.getString("author"), t.getLong("seconds"))
+                    t.getString("title"), t.getString("author"), t.getLong("seconds"),t.optString("cover").takeIf { it.startsWith("https://") })
             }
             val mixes = root.getJSONArray("mixes")
             return StreamLibrary(songs(root.getJSONArray("favorites")), List(mixes.length()) { i ->

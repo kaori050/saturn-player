@@ -50,27 +50,47 @@ class MainActivity : ComponentActivity() {
         val streaming = ViewModelProvider(this)[StreamViewModel::class.java]
         setContent {
             val state by model.ui.collectAsStateWithLifecycle()
-            MaterialTheme(colorScheme = darkColorScheme(
-                background = Color(0xFF131313), surface = Color(0xFF191919),
-                surfaceContainerHigh = Color(0xFF282828), surfaceVariant = Color(0xFF323232),
-                primary = Color(0xFFE2E2E2), onPrimary = Color(0xFF151515),
-                secondaryContainer = Color(0xFF414141), onSecondaryContainer = Color.White,
-                onBackground = Color(0xFFF2F2F2), onSurface = Color(0xFFF2F2F2),
-                onSurfaceVariant = Color(0xFFB4B4B4), outline = Color(0xFF777777)
-            )) {
+            val prefs=remember { getSharedPreferences("appearance",MODE_PRIVATE) }
+            var theme by remember { mutableIntStateOf(prefs.getInt("theme",0)) }
+            val dark=theme==2 || (theme==0 && androidx.compose.foundation.isSystemInDarkTheme())
+            val colors=if(dark) darkColorScheme(
+                background=Color(0xFF101010),surface=Color(0xFF1B1B1B),
+                primary=Color(0xFFF5F5F5),onPrimary=Color(0xFF101010),
+                onBackground=Color(0xFFF5F5F5),onSurface=Color(0xFFF5F5F5),
+                onSurfaceVariant=Color(0xFF929292),secondaryContainer=Color(0xFF414141),onSecondaryContainer=Color.White
+            ) else lightColorScheme(
+                background=Color(0xFFF2F2F2),surface=Color.White,
+                primary=Color(0xFF101010),onPrimary=Color.White,
+                onBackground=Color(0xFF101010),onSurface=Color(0xFF101010),
+                onSurfaceVariant=Color(0xFF858585),secondaryContainer=Color(0xFFDEDEDE),onSecondaryContainer=Color.Black
+            )
+            SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window,window.decorView).apply {
+                    isAppearanceLightStatusBars=!dark
+                    isAppearanceLightNavigationBars=!dark
+                }
+            }
+            MaterialTheme(colorScheme=colors) {
                 var online by rememberSaveable { mutableStateOf(false) }
                 var settings by rememberSaveable { mutableStateOf(false) }
                 if (settings) {
                     AlertDialog(
                         onDismissRequest = { settings = false },
                         title = { Text("Настройки") },
-                        text = { Text("XX Player · " + BuildConfig.VERSION_NAME + "\nGPL-3.0-only") },
+                        text = { Column { Text("XX Player · " + BuildConfig.VERSION_NAME + "\nGPL-3.0-only")
+                            TextButton({
+                                theme=(theme+1)%3
+                                prefs.edit().putInt("theme",theme).apply()
+                            }) { Text("Тема · "+listOf("Системная","Светлая","Тёмная")[theme]) }
+                        } },
                         confirmButton = { TextButton({ settings = false }) { Text("Закрыть") } }
                     )
                 }
                 val screens = rememberSaveableStateHolder()
-                Scaffold(bottomBar = { controller?.let { NowPlaying(it) } }) { padding ->
-                    Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+                var hasTrack by remember { mutableStateOf(false) }
+                Box(Modifier.fillMaxSize()) {
+                Scaffold { padding ->
+                    Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(bottom=if(hasTrack) 94.dp else 0.dp)) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             PrimaryTabRow(selectedTabIndex = if (online) 1 else 0, modifier = Modifier.weight(1f)) {
                                 Tab(!online, { online = false }, text = { Text("Моя музыка") })
@@ -93,6 +113,8 @@ class MainActivity : ComponentActivity() {
                             } else MyMusic(state, model, controller)
                         }
                     }
+                }
+                controller?.let { PlayerOverlay(it,model,streaming,playerError) { present -> hasTrack=present } }
                 }
             }
         }
