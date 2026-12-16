@@ -1,3 +1,7 @@
+import java.util.zip.ZipFile
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -32,6 +36,59 @@ android {
     }
 }
 
+
+// Nextlib's JNI bridge loads FFmpeg 9 via DT_NEEDED. FFmpegKit loads FFmpeg 8
+// by its original names. Give Nextlib private, equal-length SONAMEs so that
+// the ELF string table offsets, sections and page alignment stay unchanged.
+abstract class IsolateNextlib : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val inputsAar: ConfigurableFileCollection
+    @get:OutputFile abstract val outputAar: RegularFileProperty
+
+    @TaskAction fun isolate() {
+        val mappings = listOf("avcodec", "avformat", "avutil", "avfilter", "avdevice",
+            "swscale", "swresample", "postproc").associate {
+            "lib$it.so" to "libxx${it.drop(2)}.so"
+        }
+        // Latin-1 is a byte-for-byte mapping, including NUL and non-ASCII bytes.
+        fun relocate(bytes: ByteArray): ByteArray {
+            var raw = bytes.toString(Charsets.ISO_8859_1)
+            for ((before, after) in mappings) {
+                require(before.length == after.length)
+                raw = raw.replace(before + '\u0000', after + '\u0000')
+            }
+            return raw.toByteArray(Charsets.ISO_8859_1).also { check(it.size == bytes.size) }
+        }
+        ZipFile(inputsAar.singleFile).use { input ->
+            val entries = input.entries().asSequence().filterNot { it.isDirectory }.toList()
+            check(entries.any { it.name.endsWith("/libavcodec.so") })
+            ZipOutputStream(outputAar.get().asFile.outputStream().buffered()).use { out ->
+                for (entry in entries) {
+                    val native = entry.name.startsWith("jni/") && entry.name.endsWith(".so")
+                    val name = entry.name.substringAfterLast('/')
+                    val target = if (native && name in mappings)
+                        entry.name.substringBeforeLast('/') + "/" + mappings.getValue(name) else entry.name
+                    out.putNextEntry(ZipEntry(target).apply { time = 0L })
+                    input.getInputStream(entry).use { stream ->
+                        if (native) out.write(relocate(stream.readBytes())) else stream.copyTo(out)
+                    }
+                    out.closeEntry()
+                }
+            }
+        }
+    }
+}
+
+val nextlibInput by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+val isolatedNextlib = tasks.register<IsolateNextlib>("isolateNextlib") {
+    inputsAar.from(nextlibInput)
+    outputAar.set(layout.buildDirectory.file("isolated/nextlib.aar"))
+}
+
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
@@ -56,6 +113,7 @@ dependencies {
     implementation("androidx.media3:media3-session:$media3")
     implementation("androidx.media3:media3-ui:$media3")
     // Nextlib publishes current releases under io.github on Maven Central.
-    implementation("io.github.anilbeesetti:nextlib-media3ext:$media3-0.19.0")
+    add(nextlibInput.name, "io.github.anilbeesetti:nextlib-media3ext:$media3-0.19.0@aar")
+    implementation(files(isolatedNextlib.flatMap { it.outputAar }))
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-min:8.1.7")
 }
