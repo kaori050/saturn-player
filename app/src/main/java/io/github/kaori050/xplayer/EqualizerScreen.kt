@@ -45,6 +45,7 @@ private fun Band.pass()=mode==Mode.HighPass || mode==Mode.LowPass
 fun EqualizerScreen(close:()->Unit) {
     val bus=AudioBus
     val tone by bus.tone.collectAsStateWithLifecycle()
+    val currentTone by rememberUpdatedState(tone)
     val on by bus.enabled.collectAsStateWithLifecycle()
     val rate by bus.rate.collectAsStateWithLifecycle()
     val channels by bus.channels.collectAsStateWithLifecycle()
@@ -69,13 +70,13 @@ fun EqualizerScreen(close:()->Unit) {
     DisposableEffect(Unit) { onDispose { bus.bypass(false) } }
     fun buzz()=haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     fun update(i:Int,b:Band) {
-        val current=bus.tone.value
+        val current=currentTone
         if(b.gain==0.0 && current.bands[i].gain!=0.0) buzz()
         selected=i
         if(b!=current.bands[i]) bus.set(current.copy(bands=current.bands.toMutableList().apply { set(i,b) }))
     }
     fun gain(i:Int,value:Double) {
-        val b=bus.tone.value.bands[i]
+        val b=currentTone.bands[i]
         if(!b.pass()) update(i,b.copy(gain=round(value.coerceIn(-12.0,12.0)*2)/2))
     }
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->

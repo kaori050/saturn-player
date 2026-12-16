@@ -26,6 +26,10 @@ jobs:
         run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
       - name: Test, lint and build
         run: ./gradlew --no-daemon --max-workers=3 :app:testDebugUnitTest :app:lintRelease :app:assembleDebug :app:assembleRelease
+      - name: Print lint diagnostics
+        if: always()
+        run: |
+          find app/build/intermediates -name lint-results-release.txt -exec cat {} \;
       - name: Save reports
         if: always()
         uses: actions/upload-artifact@v6

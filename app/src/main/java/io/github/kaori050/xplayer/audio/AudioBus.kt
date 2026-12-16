@@ -84,7 +84,7 @@ class ToneProcessor:BaseAudioProcessor() {
     override fun onConfigure(inputAudioFormat:AudioFormat):AudioFormat =
         if(inputAudioFormat.encoding==C.ENCODING_PCM_16BIT || inputAudioFormat.encoding==C.ENCODING_PCM_FLOAT)
             inputAudioFormat else AudioFormat.NOT_SET
-    override fun onFlush() {
+    override fun onFlush(streamMetadata:androidx.media3.common.audio.AudioProcessor.StreamMetadata) {
         last=null
         curve=null
         engine=if(inputAudioFormat.sampleRate>0 && inputAudioFormat.channelCount>0)

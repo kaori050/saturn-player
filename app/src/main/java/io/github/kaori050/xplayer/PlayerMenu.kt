@@ -95,7 +95,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                 else send.setType("audio/*").putExtra(Intent.EXTRA_STREAM,Uri.parse(item.mediaId))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 runCatching { context.startActivity(Intent.createChooser(send,null)) }
-                    .onFailure { android.widget.Toast.makeText(context,"Не удалось открыть меню",0).show() }
+                    .onFailure { android.widget.Toast.makeText(context,"Не удалось открыть меню",android.widget.Toast.LENGTH_SHORT).show() }
                 dismiss()
             })
             DropdownMenuItem({ Text("Таймер сна"+if(until>0) " · "+android.text.format.DateFormat.format("HH:mm",until) else "") },{ select("sleep") })
