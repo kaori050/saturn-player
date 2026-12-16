@@ -1,0 +1,138 @@
+name: Signed Android pre-release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check release inputs
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?-beta([.][0-9]+)?$ ]]
+          git merge-base --is-ancestor HEAD origin/main
+          test -s "release-notes/$TAG.md"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and verify
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
+          mkdir stage
+          cp app/build/outputs/apk/release/app-release-unsigned.apk stage/unsigned.apk
+          cp "release-notes/$GITHUB_REF_NAME.md" stage/notes.md
+      - uses: actions/upload-artifact@v6
+        with:
+          name: unsigned-release
+          path: stage/
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: unsigned-release
+      - name: Check manifest and native libraries
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/aapt" dump badging unsigned.apk > manifest.txt
+          grep -F "package: name='io.github.kaori050.xplayer'" manifest.txt
+          grep -F "versionName='${GITHUB_REF_NAME#v}'" manifest.txt
+          grep -F "sdkVersion:'29'" manifest.txt
+          if grep -q '^application-debuggable' manifest.txt; then exit 1; fi
+          grep '^native-code:' manifest.txt
+          grep '^native-code:' manifest.txt | grep -q arm64-v8a
+          "$tools/zipalign" -c -P 16 4 unsigned.apk
+      - name: Sign with the XX Player certificate
+        env:
+          STORE: ${{ secrets.XX_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.XX_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$STORE" && test -n "$PASSWORD" || { echo "Missing signing secrets"; exit 1; }
+          key="$RUNNER_TEMP/xx.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$key"
+          unset STORE
+          mkdir signed
+          apk="XX-Player-$GITHUB_REF_NAME.apk"
+          signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias xx-player --ks-pass env:PASSWORD --key-pass env:PASSWORD --v4-signing-enabled false --out "signed/$apk" unsigned.apk
+          unset PASSWORD
+          cd signed
+          "$signer" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/cert.txt"
+          grep -Fi 'Signer #1 certificate SHA-256 digest: 80ed16db63dbc0f7c5dc0261f808d37c59771542fa225daef291fb3f8f2a8bc9' "$RUNNER_TEMP/cert.txt"
+          sha256sum "$apk" > "$apk.sha256"
+          sha256sum -c "$apk.sha256"
+          stat -c '%n %s bytes' "$apk"
+          cp ../notes.md .
+      - uses: actions/upload-artifact@v6
+        with:
+          name: verified-release
+          path: signed/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: verified-release
+      - name: Publish once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          test "$(gh repo view --json visibility --jq .visibility)" = PUBLIC
+          apk="XX-Player-$TAG.apk"
+          sha256sum -c "$apk.sha256"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists. Refusing to overwrite."
+            exit 1
+          fi
+          version="${TAG#v}"
+          gh release create "$TAG" --verify-tag --prerelease --title "XX Player — Beta ${version%-beta}" --notes-file notes.md "$apk" "$apk.sha256"
+      - name: Verify unauthenticated downloads
+        run: |
+          set -euo pipefail
+          apk="XX-Player-$GITHUB_REF_NAME.apk"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          mkdir public-check
+          cd public-check
+          for name in "$apk" "$apk.sha256"; do
+            curl -fsSL --retry 5 --retry-all-errors "$url/$name" -o "$name"
+          done
+          cmp "$apk.sha256" "../$apk.sha256"
+          sha256sum -c "$apk.sha256"

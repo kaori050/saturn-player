@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Run only on a disposable GitHub runner. The temporary certificate never leaves it.
+set -euo pipefail
+test "${GITHUB_ACTIONS:-}" = true
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/build-tools/37.0.0:$PATH"
+image='system-images;android-29;google_apis;x86_64'
+sdkmanager "emulator" "$image" >/dev/null
+echo no | avdmanager create avd --name xx29 --package "$image" --force
+sudo chown "$(id -u)" /dev/kvm
+adb start-server
+emulator -avd xx29 -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emu=$!
+trap 'kill "$emu" 2>/dev/null || true' EXIT
+for n in {1..120}; do
+  if ! kill -0 "$emu" 2>/dev/null; then tail -30 "$RUNNER_TEMP/emulator.log"; exit 1; fi
+  if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+  sleep 2
+done
+adb shell getprop sys.boot_completed | grep -q 1
+adb shell input keyevent 82
+export TEST_PASS="$(openssl rand -hex 24)"
+keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storepass:env TEST_PASS -alias smoke -keyalg RSA -validity 2 -dname CN=Smoke
+apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass env:TEST_PASS --out "$RUNNER_TEMP/test.apk" app/build/outputs/apk/release/app-release-unsigned.apk
+unset TEST_PASS
+apksigner verify --verbose "$RUNNER_TEMP/test.apk"
+adb install "$RUNNER_TEMP/test.apk"
+app=io.github.kaori050.xplayer
+adb shell svc wifi disable
+adb shell svc data disable
+for attempt in 1 2; do
+  adb shell am force-stop "$app"
+  adb shell am start -W -n "$app/.MainActivity"
+  sleep 5
+  adb logcat -b crash -d
+  adb shell pidof "$app"
+  adb shell uiautomator dump /sdcard/xx.xml
+  adb exec-out cat /sdcard/xx.xml > "$RUNNER_TEMP/tree.xml"
+  grep -q 'Моя музыка' "$RUNNER_TEMP/tree.xml"
+  grep -q 'Стримминг' "$RUNNER_TEMP/tree.xml"
+  grep -q 'Выбрать папку' "$RUNNER_TEMP/tree.xml"
+done

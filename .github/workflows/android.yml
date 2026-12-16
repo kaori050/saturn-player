@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -33,3 +33,22 @@ jobs:
           path: app/build/reports/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Check release manifest, ABIs and page alignment
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
+          grep -E '^(package:|native-code:|sdkVersion:|targetSdkVersion:)' "$RUNNER_TEMP/manifest.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/manifest.txt"; then exit 1; fi
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          suites = [ET.parse(p).getroot() for p in glob.glob('app/build/test-results/testDebugUnitTest/TEST-*.xml')]
+          assert suites
+          print("Unit tests:", sum(int(root.attrib["tests"]) for root in suites))
+          PY
+      - name: Boot Android 10 and check the release build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        timeout-minutes: 12
+        run: bash scripts/smoke.sh
