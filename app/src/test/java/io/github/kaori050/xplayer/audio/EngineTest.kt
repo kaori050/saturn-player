@@ -59,6 +59,35 @@ class EngineTest {
         dsp.process(a,b,Curve(Tone(mono=true),48000),false)
         assertEquals(0,b.getShort(b.capacity()-2).toInt())
     }
+    @Test fun bypassIsRestoredAfterFadeAndLowRateSkipsUnavailableBands() {
+        val tone=Tone(bands=centers.map { Band(it.toDouble(),6.0) })
+        val curve=Curve(tone,16000)
+        assertEquals(8,curve.filters.size)
+        val engine=Engine(16000,1)
+        val src=ByteBuffer.allocate(4096).order(ByteOrder.nativeOrder())
+        val dst=ByteBuffer.allocate(4096).order(ByteOrder.nativeOrder())
+        repeat(2048) { src.putShort(if(it%2==0) Short.MIN_VALUE else Short.MAX_VALUE) }
+        for (next in listOf(curve,null,null)) {
+            src.rewind()
+            dst.clear()
+            engine.process(src,dst,next,false)
+            assertFalse(src.hasRemaining())
+        }
+        assertArrayEquals(src.array(),dst.array())
+    }
+
+    @Test fun filtersRemainStableAtParameterLimits() {
+        for(mode in Mode.entries) for(rate in listOf(8000,44100,192000)) {
+            for(freq in listOf(20.0,rate*.498,20000.0).filter { it<=20000 }) {
+                for(q in listOf(.3,8.0)) for(boost in listOf(-12.0,12.0)) {
+                    val f=Band(freq,boost,q,mode).filter(rate)
+                    // Jury stability criterion for the normalized second-order denominator.
+                    assertTrue(abs(f.a2)<1 && 1+f.a1+f.a2>0 && 1-f.a1+f.a2>0)
+                }
+            }
+        }
+    }
+
     @Test fun rejectsBadData() {
         assertThrows(IllegalArgumentException::class.java) { Band(20.0,Double.NaN) }
         assertThrows(IllegalArgumentException::class.java) { Band(20.0,q=0.0) }

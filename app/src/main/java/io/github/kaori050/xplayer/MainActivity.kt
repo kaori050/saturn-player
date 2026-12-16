@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import io.github.kaori050.xplayer.streaming.*
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
                 }
                 val screens = rememberSaveableStateHolder()
                 var hasTrack by remember { mutableStateOf(false) }
+                var equalizer by rememberSaveable { mutableStateOf(false) }
                 Box(Modifier.fillMaxSize()) {
                 Scaffold { padding ->
                     Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(bottom=if(hasTrack) 94.dp else 0.dp)) {
@@ -114,7 +116,11 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                controller?.let { PlayerOverlay(it,model,streaming,playerError) { present -> hasTrack=present } }
+                controller?.let { PlayerOverlay(it,model,streaming,playerError,{ equalizer=true }) { present -> hasTrack=present } }
+                if(equalizer) androidx.compose.ui.window.Dialog({ equalizer=false },
+                    androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+                    EqualizerScreen { equalizer=false }
+                }
                 }
             }
         }

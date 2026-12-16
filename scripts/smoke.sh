@@ -56,3 +56,29 @@ for attempt in 1 2; do
 done
 
 python3 scripts/probe.py
+
+# Small previews for reviewing the synthetic, offline emulator run in the CI log.
+if compgen -G 'screenshots/*.png' >/dev/null; then
+  cat > "$RUNNER_TEMP/Preview.java" <<'JAVA'
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.util.Base64;
+import javax.imageio.ImageIO;
+class Preview {
+  public static void main(String[] args) throws Exception {
+    for (String file : args) {
+      BufferedImage source = ImageIO.read(new File(file));
+      int h = 300 * source.getHeight() / source.getWidth();
+      BufferedImage preview = new BufferedImage(300, h, BufferedImage.TYPE_INT_RGB);
+      var g = preview.createGraphics();
+      g.drawImage(source.getScaledInstance(300, h, java.awt.Image.SCALE_AREA_AVERAGING), 0, 0, null);
+      g.dispose();
+      var out = new ByteArrayOutputStream();
+      ImageIO.write(preview, "jpg", out);
+      System.out.println("Preview " + file + " " + Base64.getEncoder().encodeToString(out.toByteArray()));
+    }
+  }
+}
+JAVA
+  java -Djava.awt.headless=true "$RUNNER_TEMP/Preview.java" screenshots/*.png
+fi

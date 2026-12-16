@@ -7,6 +7,10 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import androidx.media3.exoplayer.audio.AudioOffloadSupport
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import android.os.Handler
 import android.os.Looper
@@ -66,9 +70,16 @@ class PlaybackService : MediaSessionService() {
         val renderers = object:NextRenderersFactory(this@PlaybackService) {
             override fun buildAudioSink(context:android.content.Context, enableFloatOutput:Boolean,
                 enableAudioOutputPlaybackParams:Boolean):AudioSink =
-                DefaultAudioSink.Builder(context)
+                object:ForwardingAudioSink(DefaultAudioSink.Builder(context)
                     .setAudioProcessors(arrayOf<AudioProcessor>(ToneProcessor()))
-                    .build()
+                    .build()) {
+                    override fun supportsFormat(format:Format)=
+                        getFormatSupport(format)!=AudioSink.SINK_FORMAT_UNSUPPORTED
+                    override fun getFormatSupport(format:Format)=
+                        if(format.sampleMimeType==MimeTypes.AUDIO_RAW) super.getFormatSupport(format)
+                        else AudioSink.SINK_FORMAT_UNSUPPORTED
+                    override fun getFormatOffloadSupport(format:Format)=AudioOffloadSupport.DEFAULT_UNSUPPORTED
+                }
         }
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
             .setEnableDecoderFallback(true)

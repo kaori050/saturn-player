@@ -12,6 +12,7 @@ import org.json.JSONObject
 // Activity and service live in the same process. Only immutable snapshots cross threads.
 object AudioBus {
     val rate=MutableStateFlow(48000)
+    val channels=MutableStateFlow(0)
     val profile=MutableStateFlow("Общий")
     val tone=MutableStateFlow(Tone())
     val enabled=MutableStateFlow(false)
@@ -92,6 +93,7 @@ class ToneProcessor:BaseAudioProcessor() {
     override fun queueInput(inputBuffer:ByteBuffer) {
         val dsp=checkNotNull(engine)
         if(AudioBus.rate.value!=dsp.rate) AudioBus.rate.value=dsp.rate
+        if(AudioBus.channels.value!=dsp.channels) AudioBus.channels.value=dsp.channels
         val next=AudioBus.current()
         if(last!==next) {
             curve=next?.let { Curve(it,dsp.rate) }

@@ -75,7 +75,7 @@ def playback():
             path = str(Path(temp) / name)
             with wave.open(path, "wb") as w:
                 w.setparams((1, 2, 16000, 0, "NONE", "NONE"))
-                w.writeframes(bytes(32000*60))
+                w.writeframes(bytes(32000*210))
             adb("push", path, "/sdcard/Download/" + name)
             shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
                   "-d", "file:///sdcard/Download/" + name)
@@ -106,6 +106,7 @@ def playback():
     expect("Сброс")
     tap("Flat  ▾")
     tap("Bass Boost")
+    expect("Bass Boost")
     screenshot("equalizer")
     tap("Закрыть эквалайзер")
     print("PASS: expanded player, queue and preset selection")
@@ -122,6 +123,15 @@ def playback():
     shell("input", "keyevent", "127")
     launch()
     expect("XXSample2")
+    tap("Слушать всё")
+    time.sleep(2)
+    bounds = next(b for t,b in screen() if "Пауза" in t)
+    x1,y1,x2,y2 = map(int,re.findall(r"\d+",bounds))
+    shell("input","tap",str(x1//2),str((y1+y2)//2))
+    tap("Меню")
+    tap("Эквалайзер")
+    expect("Bass Boost")
+    print("PASS: audio preset restored after force-stop")
 
 for check in (playback, playlists):
     try:

@@ -114,7 +114,7 @@ fun Cover(item:MediaItem,fraction:Float,modifier:Modifier) {
                         horizontalAlignment=Alignment.CenterHorizontally) {
                         Text(track.titleText, color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=18.sp,
                             maxLines=1,overflow=TextOverflow.Ellipsis)
-                        Text(track.byline,color=Color.White.copy(alpha=.83f),fontSize=12.sp,
+                        Text(track.subtitle,color=Color.White.copy(alpha=.83f),fontSize=12.sp,
                             maxLines=1,overflow=TextOverflow.Ellipsis)
                     }
                 }
@@ -125,6 +125,10 @@ fun Cover(item:MediaItem,fraction:Float,modifier:Modifier) {
 
 val MediaItem.titleText get()=mediaMetadata.title?.toString().orEmpty()
 val MediaItem.byline get()=mediaMetadata.artist?.toString().orEmpty()
+val MediaItem.subtitle get()=byline.ifBlank {
+    if(mediaId.startsWith("stream:")) Catalog.valueOf(mediaId.split(':',limit=3)[1]).label
+    else mediaMetadata.subtitle?.toString().orEmpty()
+}
 fun clock(time:Long):String=if(time<0) "—" else "%02d:%02d".format(time/60000,time/1000%60)
 
 @Composable

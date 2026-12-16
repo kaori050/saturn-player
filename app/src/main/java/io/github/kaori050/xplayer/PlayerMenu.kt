@@ -132,7 +132,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                 "artist"->{
                     val artistTracks=if(song==null) local.library.tracks.filter { it.artist==item.byline }.map {
                         MediaItem.Builder().setMediaId(it.uri).setUri(it.uri).setMediaMetadata(
-                            androidx.media3.common.MediaMetadata.Builder().setTitle(it.title).setArtist(it.artist)
+                            androidx.media3.common.MediaMetadata.Builder().setTitle(it.title).setArtist(it.artist).setSubtitle(it.filename)
                                 .setDurationMs(it.durationMs.takeIf { ms -> ms>0 }).build()).build()
                     } else (remote.results+lib?.favorites.orEmpty()+lib?.mixes.orEmpty().flatMap { it.songs }+song)
                         .distinctBy { it.id }.filter { it.author==item.byline }.map { it.item() }

@@ -139,7 +139,7 @@ fun MyMusic(
 private fun Player.playList(tracks: List<Track>, index: Int) {
     val items = tracks.map { song ->
         MediaItem.Builder().setMediaId(song.uri).setUri(song.uri)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(song.title).setArtist(song.artist).setDurationMs(song.durationMs.takeIf { it>0 }).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(song.title).setArtist(song.artist).setSubtitle(song.filename).setDurationMs(song.durationMs.takeIf { it>0 }).build())
             .build()
     }
     setMediaItems(items, index, 0L)

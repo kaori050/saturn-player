@@ -47,6 +47,7 @@ fun EqualizerScreen(close:()->Unit) {
     val tone by bus.tone.collectAsStateWithLifecycle()
     val on by bus.enabled.collectAsStateWithLifecycle()
     val rate by bus.rate.collectAsStateWithLifecycle()
+    val channels by bus.channels.collectAsStateWithLifecycle()
     val compare by bus.compare.collectAsStateWithLifecycle()
     val custom by bus.custom.collectAsStateWithLifecycle()
     val device by bus.profile.collectAsStateWithLifecycle()
@@ -201,9 +202,11 @@ fun EqualizerScreen(close:()->Unit) {
                 Toggle("Профили по типу устройства",auto,bus::automatic)
                 Adjust("Предусиление, дБ",tone.pre,-12.0,12.0,.5) { bus.set(tone.copy(pre=it)) }
                 Adjust("Бас, дБ",tone.bass,0.0,9.0,.5) { bus.set(tone.copy(bass=it)) }
+                if(channels==2) {
                 Toggle("Моно",tone.mono) { bus.set(tone.copy(mono=it)) }
                 if(!tone.mono) Adjust("Ширина стерео",tone.width,0.0,2.0,.05) { bus.set(tone.copy(width=it)) }
                 Adjust("Баланс L / R",tone.balance,-1.0,1.0,.05) { bus.set(tone.copy(balance=it)) }
+                } else Text("Баланс и ширина доступны для стерео",fontSize=12.sp)
                 Toggle("Тонкомпенсация",tone.loud) { bus.set(tone.copy(loud=it)) }
                 Toggle("Автозапас уровня",tone.safe) { bus.set(tone.copy(safe=it)) }
                 Text("Пиковый лимитер всегда включён при обработке.",fontSize=12.sp)

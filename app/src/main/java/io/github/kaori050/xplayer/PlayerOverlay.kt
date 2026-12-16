@@ -50,7 +50,7 @@ private fun Modifier.swipes(expanded:Boolean,open:(Boolean)->Unit,skip:(Boolean)
     }
 
 @Composable
-fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:String?,presence:(Boolean)->Unit) {
+fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:String?,openEq:()->Unit,presence:(Boolean)->Unit) {
     var revision by remember(p) { mutableIntStateOf(0) }
     DisposableEffect(p) {
         val listener=object:Player.Listener {
@@ -92,7 +92,7 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
     val density=LocalDensity.current
     val bottom=with(density){ WindowInsets.safeDrawing.getBottom(this).toDp() }
     val top=with(density){ WindowInsets.safeDrawing.getTop(this).toDp() }
-    val scope=rememberCoroutineScope()
+
     val entrance=remember { Animatable(0f) }
     LaunchedEffect(Unit) { entrance.animateTo(1f,spring(.9f,420f)) }
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
@@ -116,7 +116,7 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
                     Crossfade(item,Modifier.padding(start=72.dp,top=8.dp,end=if(showNext) 104.dp else 55.dp),label="title") {
                         Column {
                             Text(it.titleText,fontSize=14.sp,lineHeight=19.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
-                            Text(it.byline,fontSize=12.sp,lineHeight=17.sp,color=palette.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                            Text(it.subtitle,fontSize=12.sp,lineHeight=17.sp,color=palette.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
                         }
                     }
                     Progress(p,item,true,Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(27.dp))
@@ -138,7 +138,9 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
                 Row(Modifier.fillMaxWidth().padding(top=top).alpha(alpha),horizontalArrangement=Arrangement.SpaceBetween) {
                     Box {
                         Symbol("Меню","menu") { panel="menu" }
-                        PlayerMenu(p,item,local,remote,panel) { panel=it }
+                        PlayerMenu(p,item,local,remote,panel) {
+                            if(it=="eq") { panel=""; openEq() } else panel=it
+                        }
                     }
                     Symbol("Свернуть","down") { expand(false) }
                 }
@@ -163,9 +165,6 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
                     lerp(14.dp,base+3.dp,f)))
             }
         }
-    }
-    if(panel=="eq") Dialog({ panel="" },DialogProperties(usePlatformDefaultWidth=false)) {
-        EqualizerScreen { panel="" }
     }
 }
 
