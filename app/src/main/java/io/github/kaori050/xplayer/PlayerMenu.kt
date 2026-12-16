@@ -163,6 +163,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
         dismissButton={ TextButton(dismiss) { Text("Закрыть") } })
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun Info(p:Player,item:MediaItem,song:Song?) {
     val context=LocalContext.current

@@ -105,7 +105,7 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
         val y=lerp(height-84.dp,0.dp,f)
         val x=14.dp*(1-f)
         val w=width-x*2
-        Box(Modifier.offset(x,y+100.dp*(1-entrance.value)).size(w,lerp(76.dp,maxHeight,f))
+        Box(Modifier.offset { IntOffset(x.roundToPx(),(y+100.dp*(1-entrance.value)).roundToPx()) }.size(w,lerp(76.dp,maxHeight,f))
             .shadow(10.dp*(1-f),shell).clip(shell)
             .background(androidx.compose.ui.graphics.lerp(palette.surface,palette.background,f))
             .swipes(full,expand,skip).then(if(!full) Modifier.clickable { expand(true) }

@@ -29,7 +29,7 @@ jobs:
       - name: Print lint diagnostics
         if: always()
         run: |
-          find app/build/intermediates -name lint-results-release.txt -exec cat {} \;
+          find app -name lint-results-release.txt -exec cat {} \;
       - name: Save reports
         if: always()
         uses: actions/upload-artifact@v6
