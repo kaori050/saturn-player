@@ -55,7 +55,8 @@ for attempt in 1 2; do
   grep -q 'Выбрать папку' "$RUNNER_TEMP/tree.xml"
 done
 
-python3 scripts/probe.py
+result=0
+python3 scripts/probe.py || result=$?
 
 # Small previews for reviewing the synthetic, offline emulator run in the CI log.
 if compgen -G 'screenshots/*.png' >/dev/null; then
@@ -82,3 +83,4 @@ class Preview {
 JAVA
   java -Djava.awt.headless=true "$RUNNER_TEMP/Preview.java" screenshots/*.png
 fi
+exit "$result"

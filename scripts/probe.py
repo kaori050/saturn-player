@@ -17,9 +17,12 @@ def shell(*args):
 
 def screen():
     time.sleep(1)
-    shell("uiautomator", "dump", "/sdcard/xx.xml")
+    result = shell("uiautomator", "dump", "/sdcard/xx.xml")
+    if "dumped" not in result:
+        print("UI dump failed",result)
     nodes = ET.fromstring(adb("exec-out", "cat", "/sdcard/xx.xml")).iter("node")
-    return [(e.get("text") or e.get("content-desc", ""), e.get("bounds", "")) for e in nodes]
+    return [(label, e.get("bounds", "")) for e in nodes
+            for label in (e.get("text"),e.get("content-desc")) if label]
 
 def tap(*choices):
     for attempt in range(2):
@@ -67,6 +70,23 @@ def screenshot(name):
     data = subprocess.check_output(["adb","exec-out","screencap","-p"])
     Path("screenshots",name+".png").write_bytes(data)
 
+def expand():
+    nodes = screen()
+    print("Mini player", nodes[-20:])
+    session=shell("dumpsys", "media_session")
+    print([x.strip() for x in session.splitlines() if "state=PlaybackState" in x or "XXSample" in x][:5])
+    if "state=3" not in session:
+        raise RuntimeError("Not playing")
+    bounds=next((b for t,b in nodes if "Пауза" in t),None)
+    if bounds:
+        x1,y1,x2,y2 = map(int,re.findall(r"\d+",bounds))
+        shell("input","tap",str(x1//2),str((y1+y2)//2))
+    else:
+        width,height=map(int,re.findall(r"([0-9]+)x([0-9]+)",shell("wm","size"))[-1])
+        density=int(re.findall(r"[0-9]+",shell("wm","density"))[-1])/160
+        shell("input","tap",str(width//3),str(int(height-90*density)))
+    time.sleep(1)
+
 def playback():
     launch()
     with tempfile.TemporaryDirectory() as temp:
@@ -90,13 +110,10 @@ def playback():
     print("PASS: SAF folder permission and track scan")
     tap("Слушать всё")
     time.sleep(4)
-    expect("Пауза")
     screenshot("mini")
-    bounds = next(b for t,b in screen() if "Пауза" in t)
-    x1,y1,x2,y2 = map(int,re.findall(r"\d+",bounds))
-    shell("input","tap",str(x1//2),str((y1+y2)//2))
-    expect("Меню")
+    expand()
     screenshot("player")
+    expect("Меню")
     tap("Очередь")
     expect("Сохранить")
     screenshot("queue")
@@ -125,19 +142,25 @@ def playback():
     expect("XXSample2")
     tap("Слушать всё")
     time.sleep(2)
-    bounds = next(b for t,b in screen() if "Пауза" in t)
-    x1,y1,x2,y2 = map(int,re.findall(r"\d+",bounds))
-    shell("input","tap",str(x1//2),str((y1+y2)//2))
+    expand()
     tap("Меню")
     tap("Эквалайзер")
     expect("Bass Boost")
     print("PASS: audio preset restored after force-stop")
 
+failed=False
 for check in (playback, playlists):
     try:
         check()
         print("PASS:", check.__name__)
     except Exception as error:
-        print("::warning::Inconclusive", check.__name__, str(error)[:450])
+        failed=True
+        print("::error::Inconclusive", check.__name__, str(error)[:450])
+        screenshot("failed-"+check.__name__)
+        print(screen()[-30:])
+        print(adb("logcat","-d","-s","ExoPlayerImplInternal:E","AndroidRuntime:E")[-3000:])
     if not shell("pidof", APP).strip():
         raise RuntimeError("Player exited")
+
+if failed:
+    raise SystemExit(1)
