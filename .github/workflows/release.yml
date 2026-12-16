@@ -8,7 +8,7 @@ on:
         description: Beta tag to create from main
         type: string
         required: true
-        default: v0.1-beta
+        default: v0.2-beta
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 permissions:
@@ -76,7 +76,7 @@ jobs:
           grep '^native-code:' manifest.txt
           grep '^native-code:' manifest.txt | grep -q arm64-v8a
           "$tools/zipalign" -c -P 16 4 unsigned.apk
-      - name: Sign with the XX Player certificate
+      - name: Sign with the Saturn Player certificate
         env:
           STORE: ${{ secrets.XX_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.XX_KEYSTORE_PASSWORD }}
@@ -89,7 +89,7 @@ jobs:
           printf '%s' "$STORE" | base64 --decode > "$key"
           unset STORE
           mkdir signed
-          apk="XX-Player-$RELEASE_TAG.apk"
+          apk="Saturn-Player-$RELEASE_TAG.apk"
           signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias xx-player --ks-pass env:PASSWORD --key-pass env:PASSWORD --v4-signing-enabled false --out "signed/$apk" unsigned.apk
           unset PASSWORD
@@ -108,8 +108,44 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  publish:
+  upgrade:
+    if: (inputs.tag || github.ref_name) == 'v0.2-beta'
     needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v7
+        with:
+          name: verified-release
+      - name: Compare release certificates and upgrade a real Beta 0.1 installation
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1-beta/XX-Player-v0.1-beta.apk" -o previous.apk
+          echo "a362db4e537623e630426e84d274507d65c93138b312b7c04e1086a674406f4a  previous.apk" | sha256sum -c -
+          apk="Saturn-Player-$RELEASE_TAG.apk"
+          sha256sum -c "$apk.sha256"
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          for file in previous.apk "$apk"; do
+            "$tools/apksigner" verify --print-certs "$file" | grep 'certificate SHA-256 digest:' | tee "$file.cert"
+          done
+          cmp previous.apk.cert "$apk.cert"
+          "$tools/aapt" dump badging "$apk" > new-manifest.txt
+          grep -F "application-label:'Saturn Player'" new-manifest.txt
+          grep -F "versionCode='2'" new-manifest.txt
+          bash scripts/smoke.sh upgrade
+
+  publish:
+    needs: [sign, upgrade]
+    if: always() && needs.sign.result == 'success' && (needs.upgrade.result == 'success' || (needs.upgrade.result == 'skipped' && (inputs.tag || github.ref_name) != 'v0.2-beta')) && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -126,7 +162,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GH_REPO" --jq .visibility)" = public
-          apk="XX-Player-$TAG.apk"
+          apk="Saturn-Player-$TAG.apk"
           sha256sum -c "$apk.sha256"
           if gh release view "$TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
             echo "Release already exists. Refusing to overwrite."
@@ -143,11 +179,11 @@ jobs:
             fi
             flags=(--target "$GITHUB_SHA")
           fi
-          gh release create "$TAG" --repo "$GH_REPO" "${flags[@]}" --prerelease --title "XX Player — Beta ${version%-beta}" --notes-file notes.md "$apk" "$apk.sha256"
+          gh release create "$TAG" --repo "$GH_REPO" "${flags[@]}" --prerelease --title "Saturn Player — Beta ${version%-beta}" --notes-file notes.md "$apk" "$apk.sha256"
       - name: Verify unauthenticated downloads
         run: |
           set -euo pipefail
-          apk="XX-Player-$RELEASE_TAG.apk"
+          apk="Saturn-Player-$RELEASE_TAG.apk"
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
           mkdir public-check
           cd public-check
