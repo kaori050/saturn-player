@@ -1,6 +1,16 @@
 package io.github.kaori050.xplayer.playback
 
 import io.github.kaori050.xplayer.streaming.PlayerSources
+import io.github.kaori050.xplayer.audio.*
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.common.audio.AudioProcessor
+import android.os.Handler
+import android.os.Looper
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -22,9 +32,44 @@ class PlaybackService : MediaSessionService() {
     private var session: MediaSession? = null
     private val files by lazy { LocalAudioResolver(applicationContext) }
 
+    private val handler=Handler(Looper.getMainLooper())
+    private val sleep=Runnable {
+        session?.player?.pause()
+        Sleep.until.value=0L
+    }
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private val routes=object:AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices:Array<AudioDeviceInfo>) = refresh()
+        override fun onAudioDevicesRemoved(removedDevices:Array<AudioDeviceInfo>) = refresh()
+    }
+    private fun refresh() {
+        val devices=audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        AudioBus.route(when {
+            devices.any { it.type==AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || it.type==26 } -> "Bluetooth"
+            devices.any { it.type in listOf(AudioDeviceInfo.TYPE_WIRED_HEADSET,AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                AudioDeviceInfo.TYPE_USB_HEADSET,AudioDeviceInfo.TYPE_USB_DEVICE) } -> "Наушники"
+            else -> "Динамик"
+        })
+    }
+
     override fun onCreate() {
         super.onCreate()
-        val renderers = NextRenderersFactory(this)
+        AudioBus.init(this)
+        audio.registerAudioDeviceCallback(routes,handler)
+        refresh()
+        Sleep.schedule={ minutes ->
+            handler.removeCallbacks(sleep)
+            Sleep.until.value=if(minutes>0) System.currentTimeMillis()+minutes*60000L else 0L
+            if(minutes>0) handler.postDelayed(sleep,minutes*60000L)
+        }
+        // Keep the software PCM chain active so EQ can be enabled mid-track.
+        val renderers = object:NextRenderersFactory(this) {
+            override fun buildAudioSink(context:android.content.Context, enableFloatOutput:Boolean,
+                enableAudioOutputPlaybackParams:Boolean):AudioSink =
+                DefaultAudioSink.Builder(context)
+                    .setAudioProcessors(arrayOf<AudioProcessor>(ToneProcessor()))
+                    .build()
+        }
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
             .setEnableDecoderFallback(true)
         val dataSources = ResolvingDataSource.Factory(DefaultDataSource.Factory(this), files)
@@ -73,6 +118,9 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onDestroy() {
+        audio.unregisterAudioDeviceCallback(routes)
+        Sleep.schedule(0)
+        Sleep.schedule={}
         session?.run {
             player.release()
             release()
@@ -81,4 +129,9 @@ class PlaybackService : MediaSessionService() {
         files.close()
         super.onDestroy()
     }
+}
+
+object Sleep {
+    val until=MutableStateFlow(0L)
+    var schedule:(Int)->Unit={}
 }
