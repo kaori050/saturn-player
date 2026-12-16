@@ -91,6 +91,8 @@ class ToneProcessor:BaseAudioProcessor() {
             Engine(inputAudioFormat.sampleRate,inputAudioFormat.channelCount) else null
     }
     override fun queueInput(inputBuffer:ByteBuffer) {
+        // Media3 polls the pipeline with the same EMPTY_BUFFER used by BaseAudioProcessor.
+        if (!inputBuffer.hasRemaining()) return
         val dsp=checkNotNull(engine)
         if(AudioBus.rate.value!=dsp.rate) AudioBus.rate.value=dsp.rate
         if(AudioBus.channels.value!=dsp.channels) AudioBus.channels.value=dsp.channels

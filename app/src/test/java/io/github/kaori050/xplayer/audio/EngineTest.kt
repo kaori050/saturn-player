@@ -88,6 +88,14 @@ class EngineTest {
         }
     }
 
+    @Test fun sharedEmptyBufferIsANoOp() {
+        val empty=ByteBuffer.allocateDirect(0)
+        val engine=Engine(16000,1)
+        engine.process(empty,empty,null,false)
+        engine.process(empty,empty,Curve(Tone(),16000),false)
+        assertEquals(0,empty.position())
+    }
+
     @Test fun rejectsBadData() {
         assertThrows(IllegalArgumentException::class.java) { Band(20.0,Double.NaN) }
         assertThrows(IllegalArgumentException::class.java) { Band(20.0,q=0.0) }

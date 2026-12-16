@@ -43,6 +43,7 @@ class Engine(val rate:Int, val channels:Int) {
     private val release=1-exp(-1.0/(rate*.09))
 
     fun process(input:ByteBuffer,out:ByteBuffer,target:Curve?,floating:Boolean) {
+        if (!input.hasRemaining()) return
         if(previous==null && target!==active.curve) {
             previous=active
             active=Bank(target,channels)
