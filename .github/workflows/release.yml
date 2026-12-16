@@ -3,15 +3,23 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Beta tag to create from main
+        type: string
+        required: true
+        default: v0.1-beta
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 permissions:
   contents: read
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -21,7 +29,7 @@ jobs:
           fetch-depth: 0
       - name: Check release inputs
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?-beta([.][0-9]+)?$ ]]
@@ -31,6 +39,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
       - name: Build and verify
         run: |
           set -euo pipefail
@@ -38,7 +47,7 @@ jobs:
           ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
           mkdir stage
           cp app/build/outputs/apk/release/app-release-unsigned.apk stage/unsigned.apk
-          cp "release-notes/$GITHUB_REF_NAME.md" stage/notes.md
+          cp "release-notes/$RELEASE_TAG.md" stage/notes.md
       - uses: actions/upload-artifact@v6
         with:
           name: unsigned-release
@@ -61,7 +70,7 @@ jobs:
           tools="$ANDROID_HOME/build-tools/37.0.0"
           "$tools/aapt" dump badging unsigned.apk > manifest.txt
           grep -F "package: name='io.github.kaori050.xplayer'" manifest.txt
-          grep -F "versionName='${GITHUB_REF_NAME#v}'" manifest.txt
+          grep -F "versionName='${RELEASE_TAG#v}'" manifest.txt
           grep -F "sdkVersion:'29'" manifest.txt
           if grep -q '^application-debuggable' manifest.txt; then exit 1; fi
           grep '^native-code:' manifest.txt
@@ -80,7 +89,7 @@ jobs:
           printf '%s' "$STORE" | base64 --decode > "$key"
           unset STORE
           mkdir signed
-          apk="XX-Player-$GITHUB_REF_NAME.apk"
+          apk="XX-Player-$RELEASE_TAG.apk"
           signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           "$signer" sign --ks "$key" --ks-type PKCS12 --ks-key-alias xx-player --ks-pass env:PASSWORD --key-pass env:PASSWORD --v4-signing-enabled false --out "signed/$apk" unsigned.apk
           unset PASSWORD
@@ -112,7 +121,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ env.RELEASE_TAG }}
         run: |
           set -euo pipefail
           test "$(gh repo view --json visibility --jq .visibility)" = PUBLIC
@@ -123,12 +132,22 @@ jobs:
             exit 1
           fi
           version="${TAG#v}"
-          gh release create "$TAG" --verify-tag --prerelease --title "XX Player — Beta ${version%-beta}" --notes-file notes.md "$apk" "$apk.sha256"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            flags=(--verify-tag)
+          else
+            test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+            if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+              echo "Tag already exists. Run from that tag."
+              exit 1
+            fi
+            flags=(--target "$GITHUB_SHA")
+          fi
+          gh release create "$TAG" "${flags[@]}" --prerelease --title "XX Player — Beta ${version%-beta}" --notes-file notes.md "$apk" "$apk.sha256"
       - name: Verify unauthenticated downloads
         run: |
           set -euo pipefail
-          apk="XX-Player-$GITHUB_REF_NAME.apk"
-          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          apk="XX-Player-$RELEASE_TAG.apk"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG"
           mkdir public-check
           cd public-check
           for name in "$apk" "$apk.sha256"; do
