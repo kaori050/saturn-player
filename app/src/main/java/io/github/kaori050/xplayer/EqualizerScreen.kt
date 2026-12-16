@@ -189,7 +189,7 @@ fun EqualizerScreen(close:()->Unit) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 TextButton({ name=""; action="Сохранить" }) { Text("Сохранить") }
                 TextButton({ importFile.launch(arrayOf("application/json","text/plain","application/octet-stream")) }) { Text("Импорт") }
-                TextButton({ export.launch("XX-Preset.json") }) { Text("Экспорт") }
+                TextButton({ export.launch("Saturn-Preset.json") }) { Text("Экспорт") }
             }
             if(problem.isNotBlank()) Text(problem)
             if(chosen!=null) Row(Modifier.horizontalScroll(rememberScrollState())) {

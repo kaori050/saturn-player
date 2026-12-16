@@ -32,6 +32,13 @@ for n in {1..120}; do
 done
 adb shell getprop sys.boot_completed | grep -q 1
 adb shell input keyevent 82
+if [[ "${1:-}" == upgrade ]]; then
+  adb install previous.apk
+  adb shell svc wifi disable
+  adb shell svc data disable
+  python3 scripts/probe.py upgrade
+  exit 0
+fi
 export TEST_PASS="$(openssl rand -hex 24)"
 keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storepass:env TEST_PASS -alias smoke -keyalg RSA -validity 2 -dname CN=Smoke
 apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass env:TEST_PASS --out "$RUNNER_TEMP/test.apk" app/build/outputs/apk/release/app-release-unsigned.apk

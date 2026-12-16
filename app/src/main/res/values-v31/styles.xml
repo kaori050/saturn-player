@@ -1,0 +1,6 @@
+<resources>
+    <style name="SaturnTheme" parent="SaturnBase">
+        <item name="android:windowSplashScreenBackground">@color/saturn_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/saturn_foreground</item>
+    </style>
+</resources>

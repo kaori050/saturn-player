@@ -78,7 +78,15 @@ class MainActivity : ComponentActivity() {
                     AlertDialog(
                         onDismissRequest = { settings = false },
                         title = { Text("Настройки") },
-                        text = { Column { Text("XX Player · " + BuildConfig.VERSION_NAME + "\nGPL-3.0-only")
+                        text = { Column {
+                            androidx.compose.foundation.Image(
+                                androidx.compose.ui.res.painterResource(R.drawable.saturn),
+                                getString(R.string.app_name),
+                                Modifier.fillMaxWidth().height(132.dp),
+                                contentScale=androidx.compose.ui.layout.ContentScale.Crop
+                            )
+                            Text(getString(R.string.app_name) + " · " + BuildConfig.VERSION_NAME + "\nGPL-3.0-only",
+                                Modifier.padding(top=14.dp))
                             TextButton({
                                 theme=(theme+1)%3
                                 prefs.edit().putInt("theme",theme).apply()

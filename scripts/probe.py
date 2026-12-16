@@ -43,12 +43,17 @@ def launch():
     shell("am", "start", "-W", "-n", APP + "/.MainActivity")
     time.sleep(3)
 
-def playlists():
+def playlists(version="0.2-beta"):
     launch()
     tap("Настройки")
-    expect("0.2-beta")
+    expect(version)
+    if version=="0.2-beta":
+        expect("Saturn Player")
+        screenshot("settings")
     tap("Закрыть")
     tap("Стримминг")
+    if version=="0.2-beta":
+        screenshot("streaming")
     tap("+ Плейлист")
     tap("Название")
     shell("input", "text", "OfflineMix")
@@ -56,6 +61,9 @@ def playlists():
     tap("Создать")
     launch()
     tap("Стримминг")
+    check_mix()
+
+def check_mix():
     nodes = screen()
     if not any(t == "OfflineMix" for t, _ in nodes):
         bounds = next(b for t, b in nodes if "Избранное" in t)
@@ -74,7 +82,7 @@ def expand():
     nodes = screen()
     print("Mini player", nodes[-20:])
     session=shell("dumpsys", "media_session")
-    print([x.strip() for x in session.splitlines() if "state=PlaybackState" in x or "XXSample" in x][:5])
+    print([x.strip() for x in session.splitlines() if "state=PlaybackState" in x or "SaturnSample" in x][:5])
     if "state=3" not in session:
         raise RuntimeError("Not playing")
     bounds=next((b for t,b in nodes if "Пауза" in t),None)
@@ -91,7 +99,7 @@ def playback():
     launch()
     with tempfile.TemporaryDirectory() as temp:
         for i in [1, 2]:
-            name = f"XXSample{i}.wav"
+            name = f"SaturnSample{i}.wav"
             path = str(Path(temp) / name)
             with wave.open(path, "wb") as w:
                 w.setparams((1, 2, 16000, 0, "NONE", "NONE"))
@@ -99,21 +107,34 @@ def playback():
             adb("push", path, "/sdcard/Download/" + name)
             shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
                   "-d", "file:///sdcard/Download/" + name)
+    screenshot("home")
     tap("Выбрать папку")
-    if not any("XXSample" in t for t, _ in screen()):
+    if not any("SaturnSample" in t for t, _ in screen()):
         tap("Show roots", "Open navigation drawer")
         tap("Downloads")
     tap('ALLOW ACCESS TO "DOWNLOADS"', "Allow access to Download", "Allow access to Downloads", "Use this folder", "Select")
     tap("Allow")
-    expect("XXSample1")
-    expect("XXSample2")
+    expect("SaturnSample1")
+    expect("SaturnSample2")
     print("PASS: SAF folder permission and track scan")
+    screenshot("library")
     tap("Слушать всё")
     time.sleep(4)
     screenshot("mini")
     expand()
     screenshot("player")
     expect("Меню")
+    width,height=map(int,re.findall(r"([0-9]+)x([0-9]+)",shell("wm","size"))[-1])
+    shell("input","tap",str(width//2),str(round(height*.665)))
+    time.sleep(2)
+    if not re.search(r"state=3, position=1[01]\d{4}",shell("dumpsys","media_session")):
+        raise RuntimeError("Arc seek did not reach midpoint")
+    print("PASS: arc seek")
+    tap("Меню")
+    tap("В избранное")
+    tap("Меню")
+    expect("Убрать из избранного")
+    shell("input","keyevent","4")
     tap("Очередь")
     expect("Сохранить")
     screenshot("queue")
@@ -131,15 +152,19 @@ def playback():
     time.sleep(2)
     if APP not in shell("dumpsys", "notification"):
         raise RuntimeError("Playback notification not found")
+    shell("input","keyevent","223")
+    time.sleep(2)
     shell("input", "keyevent", "87")
     time.sleep(3)
     sessions = shell("dumpsys", "media_session")
-    if "XXSample2" not in sessions or "state=3" not in sessions:
+    if "SaturnSample2" not in sessions or "state=3" not in sessions:
         raise RuntimeError("Could not confirm background skip and playback")
     print("PASS: playback, notification, background and media next")
+    shell("input","keyevent","224")
+    shell("input","keyevent","82")
     shell("input", "keyevent", "127")
     launch()
-    expect("XXSample2")
+    expect("SaturnSample2")
     tap("Слушать всё")
     time.sleep(2)
     expand()
@@ -147,6 +172,19 @@ def playback():
     tap("Эквалайзер")
     expect("Bass Boost")
     print("PASS: audio preset restored after force-stop")
+
+if __name__=="__main__" and "upgrade" in __import__("sys").argv:
+    playlists("0.1-beta")
+    adb("install","-r","Saturn-Player-v0.2-beta.apk")
+    launch()
+    tap("Настройки")
+    expect("Saturn Player")
+    expect("0.2-beta")
+    tap("Закрыть")
+    tap("Стримминг")
+    check_mix()
+    print("PASS: signed in-place upgrade from Beta 0.1 with OfflineMix retained")
+    raise SystemExit(0)
 
 failed=False
 for check in (playback, playlists):

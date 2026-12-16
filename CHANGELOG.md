@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2-beta — Unreleased
+## 0.2-beta — Saturn Player
+
+- Switch to the Saturn Player name and icon while keeping the original app ID, signing certificate and libraries.
 
 - Expand the mini player into a full-height cover with a semicircular seek control, elapsed time and streaming buffer progress.
 - Reorder the queue, save it to a local album or streaming playlist, and access favorites, track details, repeat and a sleep timer from the player.

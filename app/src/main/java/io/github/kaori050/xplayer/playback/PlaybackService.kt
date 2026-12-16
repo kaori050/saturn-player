@@ -58,6 +58,11 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        val notifications = androidx.media3.session.DefaultMediaNotificationProvider.Builder(this)
+            .setChannelName(io.github.kaori050.xplayer.R.string.app_name)
+            .build()
+        notifications.setSmallIcon(io.github.kaori050.xplayer.R.drawable.ic_notification)
+        setMediaNotificationProvider(notifications)
         AudioBus.init(this)
         audio.registerAudioDeviceCallback(routes,handler)
         refresh()

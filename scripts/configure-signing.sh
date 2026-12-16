@@ -2,7 +2,7 @@
 # Run from the owner's Mac. Only the encrypted GitHub Actions secret store receives these values.
 set -euo pipefail
 set +x
-repo=kaori050/x-player-for-phone
+repo=kaori050/saturn-player
 dir="${XX_SIGNING_DIR:-$HOME/claude/.xx-player-signing}"
 test -s "$dir/xx-player.p12"
 test -s "$dir/password"

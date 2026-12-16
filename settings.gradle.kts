@@ -19,5 +19,5 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "x-player-for-phone"
+rootProject.name = "saturn-player"
 include(":app")

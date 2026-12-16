@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name" translatable="false">Saturn Player</string>
+    <color name="saturn_black">#000000</color>
+</resources>

@@ -104,8 +104,8 @@ fun Cover(item:MediaItem,fraction:Float,modifier:Modifier) {
             Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
                 val bitmap=picture
                 if(bitmap!=null) Image(bitmap.asImageBitmap(),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
-                else Text("XX",color=Color(0xffeeeeee),fontSize=(18+48*fraction).sp,
-                    letterSpacing=(-2-6*fraction).sp,fontWeight=FontWeight.Black)
+                else Image(androidx.compose.ui.res.painterResource(R.drawable.saturn_foreground),
+                    null,Modifier.fillMaxWidth().aspectRatio(1f).offset(y=(-16*fraction).dp).scale(1.25f))
                 if(fraction>.45f) {
                     Box(Modifier.fillMaxWidth().fillMaxHeight(.46f).align(Alignment.BottomCenter)
                         .background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=.85f)))))
