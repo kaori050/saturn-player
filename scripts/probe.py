@@ -41,6 +41,7 @@ def launch():
     time.sleep(3)
 
 def playlists():
+    launch()
     tap("Настройки")
     expect("0.1-beta")
     tap("Закрыть")
@@ -52,7 +53,12 @@ def playlists():
     tap("Создать")
     launch()
     tap("Стримминг")
-    shell("input", "swipe", "850", "220", "50", "220", "500")
+    nodes = screen()
+    if not any(t == "OfflineMix" for t, _ in nodes):
+        bounds = next(b for t, b in nodes if "Избранное" in t)
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", bounds))
+        y = str((y1+y2)//2)
+        shell("input", "swipe", str(x2), y, "10", y, "500")
     expect("OfflineMix")
 
 def playback():
@@ -71,7 +77,7 @@ def playback():
     if not any("XXSample" in t for t, _ in screen()):
         tap("Show roots", "Open navigation drawer")
         tap("Downloads")
-    tap("Allow access to Download", "Allow access to Downloads", "Use this folder", "Select")
+    tap('ALLOW ACCESS TO "DOWNLOADS"', "Allow access to Download", "Allow access to Downloads", "Use this folder", "Select")
     tap("Allow")
     expect("XXSample1")
     expect("XXSample2")
