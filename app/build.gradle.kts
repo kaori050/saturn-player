@@ -13,6 +13,7 @@ android {
     defaultConfig {
         applicationId = "io.github.kaori050.xplayer"
         minSdk = 29
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
         versionCode = 3
         versionName = "0.3-beta"
@@ -90,6 +91,8 @@ val isolatedNextlib = tasks.register<IsolateNextlib>("isolateNextlib") {
 }
 
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("junit:junit:4.13.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

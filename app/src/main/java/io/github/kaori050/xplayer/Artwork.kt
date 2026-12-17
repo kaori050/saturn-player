@@ -20,8 +20,10 @@ import okhttp3.Request
 // Don't expose a URI pointing at audio as an image to external controllers.
 internal fun localArtwork(uri: String): Uri = Uri.fromParts("saturnart", uri, null)
 
-internal object Artwork {
-    private const val MB = 1024 * 1024
+private const val MB = 1024 * 1024
+internal val artwork = ArtworkLoader()
+
+internal class ArtworkLoader(private val client: () -> okhttp3.OkHttpClient = { StreamHttp.client }) {
     private val pixels = object : LruCache<String, Bitmap>(16 * MB) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
@@ -32,7 +34,7 @@ internal object Artwork {
     private val locks = Array(64) { Mutex() }
     val workers = Dispatchers.IO.limitedParallelism(3)
     private val http by lazy {
-        StreamHttp.client.newBuilder().callTimeout(8, TimeUnit.SECONDS).build()
+        client().newBuilder().callTimeout(8, TimeUnit.SECONDS).build()
     }
 
     private fun read(context: Context, source: String): ByteArray? {
@@ -91,8 +93,8 @@ internal object Artwork {
 }
 
 @UnstableApi
-internal class SessionArtwork(private val context: Context) : BitmapLoader {
-    private val scope = CoroutineScope(SupervisorJob() + Artwork.workers)
+internal class SessionArtwork(private val context: Context, private val loader: ArtworkLoader = artwork) : BitmapLoader {
+    private val scope = CoroutineScope(SupervisorJob() + loader.workers)
     private val logo by lazy {
         val mark = BitmapFactory.decodeResource(context.resources, R.drawable.saturn_foreground,
             BitmapFactory.Options().apply { inScaled = false })
@@ -106,7 +108,7 @@ internal class SessionArtwork(private val context: Context) : BitmapLoader {
 
     override fun supportsMimeType(mimeType: String) = mimeType.startsWith("image/")
     override fun decodeBitmap(data: ByteArray) = scope.future {
-        runCatching { Artwork.decode(data, 512) }.getOrNull() ?: logo
+        runCatching { loader.decode(data, 512) }.getOrNull() ?: logo
     }
 
     override fun loadBitmap(uri: Uri) = scope.future {
@@ -115,7 +117,7 @@ internal class SessionArtwork(private val context: Context) : BitmapLoader {
             "https" -> uri.toString()
             else -> null
         }
-        source?.let { Artwork.load(context, it, 512) } ?: logo
+        source?.let { loader.load(context, it, 512) } ?: logo
     }
 
     fun close() = scope.cancel()

@@ -151,8 +151,8 @@ fun EqualizerScreen(close:()->Unit) {
                     val color=MaterialTheme.colorScheme.primary
                     val value=animated[i].value
                     Column(Modifier.width(44.dp).clip(RoundedCornerShape(16.dp))
-                        .background(if(i==selected) color.copy(alpha=.07f) else Color.Transparent)
-                        ,horizontalAlignment=Alignment.CenterHorizontally) {
+                        .background(if(i==selected) color.copy(alpha=.07f) else Color.Transparent),
+                        horizontalAlignment=Alignment.CenterHorizontally) {
                         Text(if(enabled) "%.1f".format(b.gain) else "—",fontSize=11.sp)
                         Canvas(Modifier.size(44.dp,158.dp).alpha(if(enabled) 1f else .42f).semantics {
                             contentDescription=hz(b.hz)+" Гц"

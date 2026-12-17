@@ -207,12 +207,15 @@ def playback():
     print("PASS: playback, notification, background and media next")
     shell("am", "start", "-W", "-n", APP + "/.MainActivity")
     time.sleep(2)
-    if any(t == "Меню" for t, _ in screen()):
-        screenshot("missing")
+    if not any(t == "Меню" for t, _ in screen()):
+        expand()
+    expect("Меню")
+    screenshot("missing")
     for code in (88, 87, 88, 87, 87):
         shell("input", "keyevent", str(code))
         time.sleep(.4)
     time.sleep(2)
+    expect("SaturnSample3")
     screenshot("corrupt")
     print([x.strip() for x in shell("dumpsys", "media_session").splitlines() if "SaturnSample" in x][:2])
     shell("input", "keyevent", "127")

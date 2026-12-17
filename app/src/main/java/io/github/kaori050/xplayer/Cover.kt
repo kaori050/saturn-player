@@ -35,7 +35,6 @@ import io.github.kaori050.xplayer.audio.*
 import kotlinx.coroutines.*
 import kotlin.math.*
 
-import android.graphics.Bitmap
 class Sleeve(private val fraction:Float):Shape {
     override fun createOutline(size:Size,layoutDirection:LayoutDirection,density:Density):Outline {
         val w=size.width
@@ -74,9 +73,9 @@ private fun BoxScope.Picture(source: String, edge: Int, fraction: Float = 0f) {
     val context = LocalContext.current.applicationContext
     // Reset synchronously on track changes. The small preview may only belong to this source.
     key(source) {
-        var picture by remember { mutableStateOf(Artwork.cached(source, edge) ?: Artwork.cached(source, 160)) }
+        var picture by remember { mutableStateOf(artwork.cached(source, edge) ?: artwork.cached(source, 160)) }
         LaunchedEffect(edge) {
-            val result = Artwork.load(context, source, edge)
+            val result = artwork.load(context, source, edge)
             ensureActive()
             if (result != null) picture = result
         }

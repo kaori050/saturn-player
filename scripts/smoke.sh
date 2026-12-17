@@ -39,6 +39,16 @@ if [[ "${1:-}" == upgrade ]]; then
   python3 scripts/probe.py upgrade
   exit 0
 fi
+# Run isolated network fixtures before installing the release build on this fresh AVD.
+if [[ -f app/build/outputs/apk/debug/app-debug.apk ]]; then
+  adb install app/build/outputs/apk/debug/app-debug.apk
+  adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+  adb shell am instrument -w io.github.kaori050.xplayer.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/fixture.txt"
+  grep -Eq '^OK \([1-9][0-9]* tests?\)' "$RUNNER_TEMP/fixture.txt"
+  echo 'PASS: remote artwork, request sharing, decoding and Media3 fallback'
+  adb uninstall io.github.kaori050.xplayer.test
+  adb uninstall io.github.kaori050.xplayer
+fi
 export TEST_PASS="$(openssl rand -hex 24)"
 keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storepass:env TEST_PASS -alias smoke -keyalg RSA -validity 2 -dname CN=Smoke
 apksigner sign --ks "$RUNNER_TEMP/test.p12" --ks-pass env:TEST_PASS --out "$RUNNER_TEMP/test.apk" app/build/outputs/apk/release/app-release-unsigned.apk
@@ -78,6 +88,7 @@ import java.util.Base64;
 import javax.imageio.ImageIO;
 class Preview {
   public static void main(String[] args) throws Exception {
+    boolean valid = true;
     for (String file : args) {
       BufferedImage source = ImageIO.read(new File(file));
       int h = 300 * source.getHeight() / source.getWidth();
@@ -85,10 +96,23 @@ class Preview {
       var g = preview.createGraphics();
       g.drawImage(source.getScaledInstance(300, h, java.awt.Image.SCALE_AREA_AVERAGING), 0, 0, null);
       g.dispose();
+      int cyan = 0;
+      for (int y = 0; y < h; y++) for (int x = 0; x < 300; x++) {
+        int pixel = preview.getRGB(x,y);
+        if (((pixel >> 16) & 255) < 70 && ((pixel >> 8) & 255) > 160 && (pixel & 255) > 180) cyan++;
+      }
+      String screen = new File(file).getName();
+      if (screen.matches("(library|mini|player|queue)[.]png") && cyan < 400 ||
+          screen.matches("(missing|corrupt)[.]png") && cyan > 50) {
+        System.err.println("Unexpected cover in " + screen + ", cyan pixels = " + cyan);
+        valid = false;
+      }
       var out = new ByteArrayOutputStream();
       ImageIO.write(preview, "jpg", out);
       System.out.println("Preview " + file + " " + Base64.getEncoder().encodeToString(out.toByteArray()));
     }
+    if (!valid) throw new AssertionError("Artwork pixels did not match test tracks");
+    System.out.println("PASS: artwork pixel checks for emulator screenshots");
   }
 }
 JAVA

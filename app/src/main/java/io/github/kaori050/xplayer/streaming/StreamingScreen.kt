@@ -97,12 +97,12 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
                         }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             io.github.kaori050.xplayer.Thumbnail(song.cover.orEmpty())
                             Column(Modifier.weight(1f)) {
-                            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(song.author, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                            val time = if (song.seconds > 0) "%d:%02d".format(song.seconds / 60, song.seconds % 60) else "—"
-                            Text(song.source.label + " · " + time, style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(song.author, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                val time = if (song.seconds > 0) "%d:%02d".format(song.seconds / 60, song.seconds % 60) else "—"
+                                Text(song.source.label + " · " + time, style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         IconButton({ vm.edit { it.toggle(song) } }, enabled = library != null && !state.saving,
