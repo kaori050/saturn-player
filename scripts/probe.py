@@ -219,7 +219,14 @@ def playback():
         shell("input", "keyevent", str(code))
         time.sleep(.4)
     time.sleep(2)
-    expect("SaturnSample3")
+    for _ in range(10):
+        session = shell("dumpsys", "media_session")
+        if "description=SaturnSample3," in session and "state=3," in session:
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("MediaSession did not reach the third track")
+    print("PASS: rapid skipping reached the damaged artwork track")
     screenshot("corrupt")
     print([x.strip() for x in shell("dumpsys", "media_session").splitlines() if "SaturnSample" in x][:2])
     shell("input", "keyevent", "127")
