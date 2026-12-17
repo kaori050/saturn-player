@@ -47,6 +47,10 @@ def playlists(version="0.3-beta"):
     launch()
     tap("Настройки")
     expect(version)
+    if version == "0.2-beta":
+        tap("Тема · Системная")
+        tap("Тема · Светлая")
+        expect("Тема · Тёмная")
     if version=="0.3-beta":
         expect("Saturn Player")
         screenshot("settings")
@@ -236,10 +240,11 @@ if __name__=="__main__" and "upgrade" in __import__("sys").argv:
     tap("Настройки")
     expect("Saturn Player")
     expect("0.3-beta")
+    expect("Тема · Тёмная")
     tap("Закрыть")
     tap("Стримминг")
     check_mix()
-    print("PASS: signed in-place upgrade from Beta 0.2 with OfflineMix retained")
+    print("PASS: signed in-place upgrade from Beta 0.2 with OfflineMix and dark mode retained")
     raise SystemExit(0)
 
 failed=False

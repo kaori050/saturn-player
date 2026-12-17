@@ -39,7 +39,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 
 @Composable
 fun Symbol(label:String,kind:String,modifier:Modifier=Modifier,enabled:Boolean=true,action:()->Unit) {
-    val ink=LocalContentColor.current.copy(alpha=if(enabled) 1f else .3f)
+    val ink=MaterialTheme.colorScheme.onSurface.copy(alpha=if(enabled) 1f else .3f)
     IconButton(action,modifier.semantics { contentDescription=label },enabled=enabled) {
         Crossfade(kind,label="transport") { glyph ->
             Canvas(Modifier.size(24.dp)) {

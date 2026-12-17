@@ -8,7 +8,7 @@ on:
         description: Beta tag to create from main
         type: string
         required: true
-        default: v0.2-beta
+        default: v0.3-beta
 env:
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 permissions:
@@ -109,7 +109,7 @@ jobs:
           retention-days: 7
 
   upgrade:
-    if: (inputs.tag || github.ref_name) == 'v0.2-beta'
+    if: (inputs.tag || github.ref_name) == 'v0.3-beta'
     needs: sign
     runs-on: ubuntu-24.04
     timeout-minutes: 18
@@ -126,11 +126,11 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: verified-release
-      - name: Compare release certificates and upgrade a real Beta 0.1 installation
+      - name: Compare release certificates and upgrade a real Beta 0.2 installation
         run: |
           set -euo pipefail
-          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.1-beta/XX-Player-v0.1-beta.apk" -o previous.apk
-          echo "a362db4e537623e630426e84d274507d65c93138b312b7c04e1086a674406f4a  previous.apk" | sha256sum -c -
+          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.2-beta/Saturn-Player-v0.2-beta.apk" -o previous.apk
+          echo "cbbc64c11ce720b8faa523c1a152f31460661f8efbe284f35bb1beaad7d877c9  previous.apk" | sha256sum -c -
           apk="Saturn-Player-$RELEASE_TAG.apk"
           sha256sum -c "$apk.sha256"
           tools="$ANDROID_HOME/build-tools/37.0.0"
@@ -140,12 +140,12 @@ jobs:
           cmp previous.apk.cert "$apk.cert"
           "$tools/aapt" dump badging "$apk" > new-manifest.txt
           grep -F "application-label:'Saturn Player'" new-manifest.txt
-          grep -F "versionCode='2'" new-manifest.txt
+          grep -F "versionCode='3'" new-manifest.txt
           bash scripts/smoke.sh upgrade
 
   publish:
     needs: [sign, upgrade]
-    if: always() && needs.sign.result == 'success' && (needs.upgrade.result == 'success' || (needs.upgrade.result == 'skipped' && (inputs.tag || github.ref_name) != 'v0.2-beta')) && !cancelled()
+    if: always() && needs.sign.result == 'success' && (needs.upgrade.result == 'success' || (needs.upgrade.result == 'skipped' && (inputs.tag || github.ref_name) != 'v0.3-beta')) && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

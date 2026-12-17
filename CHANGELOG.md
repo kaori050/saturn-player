@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3-beta — Saturn Player
+
+- Show embedded covers and online thumbnails in the library, favorites, playlists, queue, mini player and Now Playing.
+- Share artwork with Media3 for notifications and lock screen controls.
+- Sample images off the main thread, cache results and show the Saturn mark for unavailable or damaged pictures.
+- Keep text white in dark mode, including input hints and secondary labels. Make playback controls visible on dark surfaces. Darken the lower part of bright covers.
+- Clear the previous image when switching tracks and fade in the new cover.
+
 ## 0.2-beta — Saturn Player
 
 - Switch to the Saturn Player name and icon while keeping the original app ID, signing certificate and libraries.
