@@ -4,13 +4,13 @@
 <h1 align="center">Saturn Player</h1>
 <p align="center">A monochrome Android music player for your own folders and the tracks you find online.</p>
 <p align="center">
-  <a href="https://github.com/kaori050/saturn-player/releases/tag/v0.2-beta"><img alt="Beta 0.2" src="https://img.shields.io/badge/version-0.2--beta-333333"></a>
+  <a href="https://github.com/kaori050/saturn-player/releases/tag/v0.3-beta"><img alt="Beta 0.3" src="https://img.shields.io/badge/version-0.3--beta-333333"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-555555">
   <a href="https://github.com/kaori050/saturn-player/actions/workflows/android.yml"><img alt="Android build" src="https://github.com/kaori050/saturn-player/actions/workflows/android.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="GNU GPL v3 only" src="https://img.shields.io/badge/license-GPL--3.0--only-444444"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/kaori050/saturn-player/releases/download/v0.2-beta/Saturn-Player-v0.2-beta.apk"><img alt="Download Beta 0.2 APK" src="https://img.shields.io/badge/Download_APK-Beta_0.2-101010?style=for-the-badge"></a>
+  <a href="https://github.com/kaori050/saturn-player/releases/download/v0.3-beta/Saturn-Player-v0.3-beta.apk"><img alt="Download Beta 0.3 APK" src="https://img.shields.io/badge/Download_APK-Beta_0.3-101010?style=for-the-badge"></a>
 </p>
 
 ## About
@@ -26,7 +26,8 @@ Saturn Player keeps local files and online playlists separate. Both use the same
 - Drag tracks into a new order, remove them or save the queue.
 - Use shuffle, repeat, track information, sharing and a sleep timer.
 - Control playback from Android notifications and the lock screen.
-- Follow the system theme or choose light or dark.
+- Follow the system theme or choose light or dark. Dark mode uses white labels throughout.
+- See embedded artwork or provider thumbnails in track lists, the player, queue and system playback controls. A bounded memory cache shares images between screens.
 
 ## Screenshots
 
@@ -43,17 +44,17 @@ Saturn Player keeps local files and online playlists separate. Both use the same
   <img src="docs/settings.jpg" width="23%" alt="Settings">
 </p>
 
-Captured on an Android 10 emulator with offline test files. The Saturn mark appears when a track has no embedded artwork.
+Captured on Android 10 using offline test tracks. The cyan square is a test image embedded in a FLAC file. The Saturn mark appears for missing or damaged covers.
 
 ## Download
 
-[Universal APK](https://github.com/kaori050/saturn-player/releases/download/v0.2-beta/Saturn-Player-v0.2-beta.apk) · [SHA-256](https://github.com/kaori050/saturn-player/releases/download/v0.2-beta/Saturn-Player-v0.2-beta.apk.sha256) · [Release notes](https://github.com/kaori050/saturn-player/releases/tag/v0.2-beta)
+[Universal APK](https://github.com/kaori050/saturn-player/releases/download/v0.3-beta/Saturn-Player-v0.3-beta.apk) · [SHA-256](https://github.com/kaori050/saturn-player/releases/download/v0.3-beta/Saturn-Player-v0.3-beta.apk.sha256) · [Release notes](https://github.com/kaori050/saturn-player/releases/tag/v0.3-beta)
 
 ## Installation
 
 1. Download the APK and compare its SHA-256 with the checksum above.
 2. Open the file. If prompted, allow your browser or file manager to install it.
-3. Choose **Install** or **Update**. If you have the official Beta 0.1, leave it installed to keep your data.
+3. Choose **Install** or **Update**. If you have the official Beta 0.2, leave it installed to keep your data.
 4. Choose **Выбрать папку** to grant access to a folder, or **Стримминг** to search online.
 
 ## Equalizer
@@ -94,6 +95,7 @@ Find the APKs in `app/build/outputs/apk/`. The local release build is unsigned. 
 
 ## Known Issues
 
+- Embedded artwork depends on the device's media reader. Missing or unreadable images use the Saturn logo. Older saved streams may lack artwork URLs.
 - Online services may change their interfaces, limit requests or restrict playback by region.
 - Refresh the folder after moving files. Select it again if Android revokes access.
 - APE and WMA can take longer to start. Stereo controls require stereo input.
