@@ -43,16 +43,16 @@ def launch():
     shell("am", "start", "-W", "-n", APP + "/.MainActivity")
     time.sleep(3)
 
-def playlists(version="0.2-beta"):
+def playlists(version="0.3-beta"):
     launch()
     tap("Настройки")
     expect(version)
-    if version=="0.2-beta":
+    if version=="0.3-beta":
         expect("Saturn Player")
         screenshot("settings")
     tap("Закрыть")
     tap("Стримминг")
-    if version=="0.2-beta":
+    if version=="0.3-beta":
         screenshot("streaming")
     tap("+ Плейлист")
     tap("Название")
@@ -95,19 +95,52 @@ def expand():
         shell("input","tap",str(width//3),str(int(height-90*density)))
     time.sleep(1)
 
+def with_picture(wav, broken):
+    import struct
+    import zlib
+    def number(n):
+        return struct.pack(">I", n)
+    def chunk(tag, data):
+        return number(len(data)) + tag + data + number(zlib.crc32(tag + data))
+    # A bright cyan PNG makes artwork distinguishable from the monochrome fallback.
+    png = (bytes.fromhex("89504e470d0a1a0a") +
+           chunk(b"IHDR", number(256) * 2 + bytes([8, 2, 0, 0, 0])) +
+           chunk(b"IDAT", zlib.compress((bytes([0]) + bytes([20, 220, 245])*256)*256)) +
+           chunk(b"IEND", b""))
+    flac = Path(wav).with_suffix(".flac")
+    subprocess.run(["flac", "--silent", "-o", str(flac), wav], check=True)
+    data = flac.read_bytes()
+    # Insert a front-cover metadata block immediately after FLAC STREAMINFO.
+    image = b"bad picture" if broken else png
+    picture = (number(3) + number(9) + b"image/png" + number(0) + number(256)*2 +
+               number(24) + number(0) + number(len(image)) + image)
+    assert data[:5] == b"fLaC" + bytes([0])
+    flac.write_bytes(data[:42] + bytes([6]) + number(len(picture))[1:] + picture + data[42:])
+    return str(flac)
+
 def playback():
     launch()
     with tempfile.TemporaryDirectory() as temp:
-        for i in [1, 2]:
+        for i in [1, 2, 3]:
             name = f"SaturnSample{i}.wav"
             path = str(Path(temp) / name)
             with wave.open(path, "wb") as w:
                 w.setparams((1, 2, 16000, 0, "NONE", "NONE"))
                 w.writeframes(bytes(32000*210))
+            if i != 2:
+                path = with_picture(path, i == 3)
+                name = Path(path).name
             adb("push", path, "/sdcard/Download/" + name)
             shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
                   "-d", "file:///sdcard/Download/" + name)
     screenshot("home")
+    tap("Настройки")
+    tap("Тема · Системная")
+    expect("Тема · Светлая")
+    tap("Тема · Светлая")
+    expect("Тема · Тёмная")
+    tap("Закрыть")
+    print("PASS: light and dark theme switching")
     tap("Выбрать папку")
     if not any("SaturnSample" in t for t, _ in screen()):
         tap("Show roots", "Open navigation drawer")
@@ -116,6 +149,7 @@ def playback():
     tap("Allow")
     expect("SaturnSample1")
     expect("SaturnSample2")
+    expect("SaturnSample3")
     print("PASS: SAF folder permission and track scan")
     screenshot("library")
     tap("Слушать всё")
@@ -171,6 +205,16 @@ def playback():
     if "SaturnSample2" not in sessions or "state=3" not in sessions:
         raise RuntimeError("Could not confirm background skip and playback")
     print("PASS: playback, notification, background and media next")
+    shell("am", "start", "-W", "-n", APP + "/.MainActivity")
+    time.sleep(2)
+    if any(t == "Меню" for t, _ in screen()):
+        screenshot("missing")
+    for code in (88, 87, 88, 87, 87):
+        shell("input", "keyevent", str(code))
+        time.sleep(.4)
+    time.sleep(2)
+    screenshot("corrupt")
+    print([x.strip() for x in shell("dumpsys", "media_session").splitlines() if "SaturnSample" in x][:2])
     shell("input", "keyevent", "127")
     launch()
     expect("SaturnSample2")
@@ -183,16 +227,16 @@ def playback():
     print("PASS: audio preset restored after force-stop")
 
 if __name__=="__main__" and "upgrade" in __import__("sys").argv:
-    playlists("0.1-beta")
-    adb("install","-r","Saturn-Player-v0.2-beta.apk")
+    playlists("0.2-beta")
+    adb("install","-r","Saturn-Player-v0.3-beta.apk")
     launch()
     tap("Настройки")
     expect("Saturn Player")
-    expect("0.2-beta")
+    expect("0.3-beta")
     tap("Закрыть")
     tap("Стримминг")
     check_mix()
-    print("PASS: signed in-place upgrade from Beta 0.1 with OfflineMix retained")
+    print("PASS: signed in-place upgrade from Beta 0.2 with OfflineMix retained")
     raise SystemExit(0)
 
 failed=False

@@ -62,6 +62,10 @@ for attempt in 1 2; do
   grep -q 'Выбрать папку' "$RUNNER_TEMP/tree.xml"
 done
 
+if ! command -v flac >/dev/null; then
+  sudo apt-get update -qq
+  sudo apt-get install -y --no-install-recommends flac
+fi
 result=0
 python3 scripts/probe.py || result=$?
 

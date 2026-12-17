@@ -69,3 +69,7 @@ internal fun chooseAudio(links: List<AudioLink>): AudioLink? = links
         { if (it.kbps <= 0) 1000 else kotlin.math.abs(it.kbps - if (it.encoding == Encoding.OPUS) 64 else 96) },
         { it.hls }
     ))
+
+// Prefer an image near 640px. A missing width is less useful than any measured image.
+internal fun artworkScore(width: Int): Int =
+    if (width <= 0) Int.MAX_VALUE else kotlin.math.abs(width - 640)

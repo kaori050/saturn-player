@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -45,7 +46,7 @@ private fun MediaItem.online():Song? {
     if(!mediaId.startsWith("stream:")) return null
     val parts=mediaId.split(':',limit=3)
     return Song(Catalog.valueOf(parts[1]),parts[2],titleText,byline,(mediaMetadata.durationMs ?: 0L)/1000,
-        mediaMetadata.artworkUri?.toString())
+        mediaMetadata.artworkUri?.toString()?.takeIf { it.startsWith("https://") })
 }
 
 private const val LIKED="xx-favorites"
@@ -95,8 +96,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                 else send.setType("audio/*").putExtra(Intent.EXTRA_STREAM,Uri.parse(item.mediaId))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 runCatching { context.startActivity(Intent.createChooser(send,null)) }
-                    .onFailure { android.widget.Toast.makeText(context,"Не удалось открыть меню",android.widget.Toast.LENGTH_SHORT).show() }
-                dismiss()
+                    .onFailure { show("shareError") }.onSuccess { dismiss() }
             })
             DropdownMenuItem({ Text("Таймер сна"+if(until>0) " · "+android.text.format.DateFormat.format("HH:mm",until) else "") },{ select("sleep") })
         }
@@ -118,6 +118,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
         dismiss()
     }
     AlertDialog(dismiss,title={ Text(when(panel) {
+        "shareError"->"Не удалось открыть меню"
         "sleep"->"Таймер сна"
         "info"->"О треке"
         "artist"->item.byline
@@ -125,6 +126,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
     }) },text={
         Column(Modifier.verticalScroll(rememberScrollState())) {
             when(panel) {
+                "shareError"->Unit
                 "sleep"->listOf(10,20,30,45,60,90,0).forEach { min ->
                     TextButton({ Sleep.schedule(min); dismiss() }) { Text(if(min==0) "Выключить" else "$min мин") }
                 }
@@ -132,13 +134,13 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                 "artist"->{
                     val artistTracks=if(song==null) local.library.tracks.filter { it.artist==item.byline }.map {
                         MediaItem.Builder().setMediaId(it.uri).setUri(it.uri).setMediaMetadata(
-                            androidx.media3.common.MediaMetadata.Builder().setTitle(it.title).setArtist(it.artist).setSubtitle(it.filename)
+                            androidx.media3.common.MediaMetadata.Builder().setArtworkUri(localArtwork(it.uri)).setTitle(it.title).setArtist(it.artist).setSubtitle(it.filename)
                                 .setDurationMs(it.durationMs.takeIf { ms -> ms>0 }).build()).build()
                     } else (remote.results+lib?.favorites.orEmpty()+lib?.mixes.orEmpty().flatMap { it.songs }+song)
                         .distinctBy { it.id }.filter { it.author==item.byline }.map { it.item() }
                     if(song!=null) TextButton({ streams.search(item.byline,song.source); show("results") }) { Text("Найти в "+song.source.label) }
                     artistTracks.forEachIndexed { i,t ->
-                        TextButton({ p.setMediaItems(artistTracks,i,0); p.prepare(); p.play(); dismiss() }) { Text(t.titleText) }
+                        TextButton({ p.setMediaItems(artistTracks,i,0); p.prepare(); p.play(); dismiss() }) { Thumbnail(t.artSource); Text(t.titleText) }
                     }
                 }
                 "results"->{
@@ -146,7 +148,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                     remote.notice?.let { Text(it) }
                     remote.error?.let { Text(it) }
                     remote.results.forEachIndexed { i,t ->
-                        TextButton({ p.setMediaItems(remote.results.map { it.item() },i,0); p.prepare(); p.play(); dismiss() }) { Text(t.title) }
+                        TextButton({ p.setMediaItems(remote.results.map { it.item() },i,0); p.prepare(); p.play(); dismiss() }) { Thumbnail(t.cover.orEmpty()); Text(t.title) }
                     }
                 }
                 else->{

@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.kaori050.xplayer"
         minSdk = 29
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2-beta"
+        versionCode = 3
+        versionName = "0.3-beta"
     }
     buildFeatures {
         compose = true
@@ -100,6 +100,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
     implementation("androidx.navigation3:navigation3-runtime:1.2.1")
     implementation("androidx.navigation3:navigation3-ui:1.2.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")

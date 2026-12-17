@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -56,9 +57,13 @@ class MainActivity : ComponentActivity() {
             val dark=theme==2 || (theme==0 && androidx.compose.foundation.isSystemInDarkTheme())
             val colors=if(dark) darkColorScheme(
                 background=Color(0xFF101010),surface=Color(0xFF1B1B1B),
-                primary=Color(0xFFF5F5F5),onPrimary=Color(0xFF101010),
-                onBackground=Color(0xFFF5F5F5),onSurface=Color(0xFFF5F5F5),
-                onSurfaceVariant=Color(0xFF929292),secondaryContainer=Color(0xFF414141),onSecondaryContainer=Color.White
+                primary=Color.White,onPrimary=Color(0xFF101010),
+                onBackground=Color.White,onSurface=Color.White,
+                surfaceContainer=Color(0xff202020),surfaceContainerHigh=Color(0xff282828),
+                surfaceContainerHighest=Color(0xff343434),surfaceContainerLow=Color(0xff181818),
+                surfaceContainerLowest=Color(0xff101010),surfaceTint=Color.Transparent,
+                secondary=Color.White, onPrimaryContainer=Color.White, error=Color.White,
+                onSurfaceVariant=Color.White,secondaryContainer=Color(0xFF414141),onSecondaryContainer=Color.White
             ) else lightColorScheme(
                 background=Color(0xFFF2F2F2),surface=Color.White,
                 primary=Color(0xFF101010),onPrimary=Color.White,

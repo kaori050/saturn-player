@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -139,7 +140,7 @@ fun MyMusic(
 private fun Player.playList(tracks: List<Track>, index: Int) {
     val items = tracks.map { song ->
         MediaItem.Builder().setMediaId(song.uri).setUri(song.uri)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(song.title).setArtist(song.artist).setSubtitle(song.filename).setDurationMs(song.durationMs.takeIf { it>0 }).build())
+            .setMediaMetadata(MediaMetadata.Builder().setArtworkUri(io.github.kaori050.xplayer.localArtwork(song.uri)).setTitle(song.title).setArtist(song.artist).setSubtitle(song.filename).setDurationMs(song.durationMs.takeIf { it>0 }).build())
             .build()
     }
     setMediaItems(items, index, 0L)
@@ -158,6 +159,7 @@ private fun TrackRow(track: Track, selected: Boolean? = null, enabled: Boolean =
     Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (selected != null) Checkbox(selected, null, Modifier.padding(end = 12.dp))
+        io.github.kaori050.xplayer.Thumbnail(track.uri)
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             SingleLine(track.title)
             Text(track.artist.ifBlank { track.filename }, style = MaterialTheme.typography.bodySmall,

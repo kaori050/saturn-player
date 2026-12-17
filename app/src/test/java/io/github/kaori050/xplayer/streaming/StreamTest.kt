@@ -26,6 +26,19 @@ class StreamTest {
         check(updated.toggle(other).favorites.size == 2)
     }
 
+    @Test fun savedArtwork() {
+        val covered = song.copy(cover = "https://cdn.example.org/album.jpg")
+        val original = StreamLibrary().toggle(covered).create("Mix", covered)
+        check(StreamLibrary.decode(original.encode()) == original)
+        check(StreamLibrary.decode(original.encode().replace("https://cdn", "http://cdn"))
+            .favorites.single().cover == null)
+    }
+
+    @Test fun preferModerateArtwork() {
+        check(listOf(0, -1, 120, 640, 1920).minBy(::artworkScore) == 640)
+        check(listOf(-1, 128, 512, 2048).minBy(::artworkScore) == 512)
+    }
+
     @Test fun bitrate() {
         val opus = AudioLink("https://cdn/a", Encoding.OPUS, 64, false)
         val aac = AudioLink("https://cdn/b", Encoding.M4A, 96, true)

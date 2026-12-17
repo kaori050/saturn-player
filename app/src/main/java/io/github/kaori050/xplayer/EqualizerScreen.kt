@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -151,9 +152,9 @@ fun EqualizerScreen(close:()->Unit) {
                     val value=animated[i].value
                     Column(Modifier.width(44.dp).clip(RoundedCornerShape(16.dp))
                         .background(if(i==selected) color.copy(alpha=.07f) else Color.Transparent)
-                        .alpha(if(enabled) 1f else .42f),horizontalAlignment=Alignment.CenterHorizontally) {
+                        ,horizontalAlignment=Alignment.CenterHorizontally) {
                         Text(if(enabled) "%.1f".format(b.gain) else "—",fontSize=11.sp)
-                        Canvas(Modifier.size(44.dp,158.dp).semantics {
+                        Canvas(Modifier.size(44.dp,158.dp).alpha(if(enabled) 1f else .42f).semantics {
                             contentDescription=hz(b.hz)+" Гц"
                             if(enabled) {
                                 progressBarRangeInfo=ProgressBarRangeInfo(b.gain.toFloat(),-12f..12f,47)

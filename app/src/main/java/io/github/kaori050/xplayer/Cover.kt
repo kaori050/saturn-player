@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -35,42 +36,6 @@ import kotlinx.coroutines.*
 import kotlin.math.*
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.media.MediaMetadataRetriever
-import android.net.Uri
-import android.util.LruCache
-import android.content.Context
-
-private object Artwork {
-    val cache=object:LruCache<String,Bitmap>(16*1024*1024) {
-        override fun sizeOf(key:String,value:Bitmap)=value.byteCount
-    }
-    fun get(context:Context,item:MediaItem):Bitmap? {
-        val key=item.mediaId
-        cache.get(key)?.let { return it }
-        val bytes=if(key.startsWith("stream:")) {
-            val url=item.mediaMetadata.artworkUri?.toString()?.takeIf { it.startsWith("https://") } ?: return null
-            StreamHttp.client.newCall(okhttp3.Request.Builder().url(url).build()).execute().use {
-                if(!it.isSuccessful || it.body.contentLength()>4194304) return null
-                val source=it.body.source()
-                if(source.request(4194305L)) return null
-                source.readByteArray()
-            }
-        } else {
-            val mmr=MediaMetadataRetriever()
-            try {
-                mmr.setDataSource(context,Uri.parse(key))
-                mmr.embeddedPicture
-            } finally { mmr.release() }
-        } ?: return null
-        val options=BitmapFactory.Options().apply { inJustDecodeBounds=true }
-        BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)
-        options.inJustDecodeBounds=false
-        while(max(options.outWidth,options.outHeight)/options.inSampleSize>1200) options.inSampleSize*=2
-        return BitmapFactory.decodeByteArray(bytes,0,bytes.size,options)?.also { cache.put(key,it) }
-    }
-}
-
 class Sleeve(private val fraction:Float):Shape {
     override fun createOutline(size:Size,layoutDirection:LayoutDirection,density:Density):Outline {
         val w=size.width
@@ -92,32 +57,58 @@ class Sleeve(private val fraction:Float):Shape {
     }
 }
 
+internal val MediaItem.artSource: String get() =
+    if (mediaId.startsWith("stream:")) mediaMetadata.artworkUri?.toString()
+        ?.takeIf { it.startsWith("https://") }.orEmpty() else mediaId
+
+@Composable
+internal fun Thumbnail(source: String, size: Dp = 44.dp) {
+    Box(Modifier.padding(end = 10.dp).size(size).clip(RoundedCornerShape(8.dp))
+        .background(Color(0xff242424)), contentAlignment = Alignment.Center) {
+        Picture(source, 160)
+    }
+}
+
+@Composable
+private fun BoxScope.Picture(source: String, edge: Int, fraction: Float = 0f) {
+    val context = LocalContext.current.applicationContext
+    // Reset synchronously on track changes. The small preview may only belong to this source.
+    key(source) {
+        var picture by remember { mutableStateOf(Artwork.cached(source, edge) ?: Artwork.cached(source, 160)) }
+        LaunchedEffect(edge) {
+            val result = Artwork.load(context, source, edge)
+            ensureActive()
+            if (result != null) picture = result
+        }
+        val bitmap = picture
+        if (bitmap == null) {
+            Image(androidx.compose.ui.res.painterResource(R.drawable.saturn_foreground),
+                null, Modifier.fillMaxWidth().aspectRatio(1f).offset(y=(-16*fraction).dp).scale(1.25f))
+        } else {
+            val opacity = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { opacity.animateTo(1f, tween(170)) }
+            Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer { alpha = opacity.value },
+                contentScale = ContentScale.Crop)
+        }
+    }
+}
+
 @Composable
 fun Cover(item:MediaItem,fraction:Float,modifier:Modifier) {
-    val context=LocalContext.current.applicationContext
     val shape=Sleeve(fraction)
-    Box(modifier.shadow(18.dp*fraction,shape).clip(shape).background(Color(0xff242424))) {
-        Crossfade(item,label="cover") { track ->
-            val picture by produceState<Bitmap?>(Artwork.cache.get(track.mediaId),track.mediaId) {
-                value=withContext(Dispatchers.IO) { runCatching { Artwork.get(context,track) }.getOrNull() }
-            }
-            Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
-                val bitmap=picture
-                if(bitmap!=null) Image(bitmap.asImageBitmap(),null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
-                else Image(androidx.compose.ui.res.painterResource(R.drawable.saturn_foreground),
-                    null,Modifier.fillMaxWidth().aspectRatio(1f).offset(y=(-16*fraction).dp).scale(1.25f))
-                if(fraction>.45f) {
-                    Box(Modifier.fillMaxWidth().fillMaxHeight(.46f).align(Alignment.BottomCenter)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent,Color.Black.copy(alpha=.85f)))))
-                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.77f)
-                        .padding(bottom=42.dp*fraction).alpha(((fraction-.45f)/.55f).coerceIn(0f,1f)),
-                        horizontalAlignment=Alignment.CenterHorizontally) {
-                        Text(track.titleText, color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=18.sp,
-                            maxLines=1,overflow=TextOverflow.Ellipsis)
-                        Text(track.subtitle,color=Color.White.copy(alpha=.83f),fontSize=12.sp,
-                            maxLines=1,overflow=TextOverflow.Ellipsis)
-                    }
-                }
+    Box(modifier.shadow(18.dp*fraction,shape).clip(shape).background(Color(0xff242424)),
+        contentAlignment = Alignment.Center) {
+        Picture(item.artSource, if (fraction > .05f) 960 else 160, fraction)
+        if (fraction > .45f) {
+            Box(Modifier.fillMaxWidth().fillMaxHeight(.72f).align(Alignment.BottomCenter)
+                .background(Brush.verticalGradient(0f to Color.Transparent,
+                    .46f to Color.Black.copy(alpha=.68f), 1f to Color.Black.copy(alpha=.91f))))
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(.77f)
+                .padding(bottom=42.dp*fraction).alpha(((fraction-.45f)/.55f).coerceIn(0f,1f)),
+                horizontalAlignment=Alignment.CenterHorizontally) {
+                Text(item.titleText, color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=18.sp,
+                    maxLines=1,overflow=TextOverflow.Ellipsis)
+                Text(item.subtitle,color=Color.White,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
             }
         }
     }

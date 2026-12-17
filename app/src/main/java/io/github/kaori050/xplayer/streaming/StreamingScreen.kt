@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -89,17 +90,20 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
                 itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
                     val liked = song.id in favorites
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).clickable(enabled = player != null) {
+                        Row(Modifier.weight(1f).clickable(enabled = player != null) {
                             focus.clearFocus()
                             player?.startSongs(if (section == "search") listOf(song) else songs,
                                 if (section == "search") 0 else index)
-                        }.padding(vertical = 12.dp)) {
+                        }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            io.github.kaori050.xplayer.Thumbnail(song.cover.orEmpty())
+                            Column(Modifier.weight(1f)) {
                             Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(song.author, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             val time = if (song.seconds > 0) "%d:%02d".format(song.seconds / 60, song.seconds % 60) else "—"
                             Text(song.source.label + " · " + time, style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                         IconButton({ vm.edit { it.toggle(song) } }, enabled = library != null && !state.saving,
                             modifier = Modifier.semantics {

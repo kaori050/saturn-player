@@ -33,6 +33,7 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 
 @UnstableApi
 class PlaybackService : MediaSessionService() {
+    private val artwork by lazy { io.github.kaori050.xplayer.SessionArtwork(applicationContext) }
     private var session: MediaSession? = null
     private val files by lazy { LocalAudioResolver(applicationContext) }
 
@@ -128,7 +129,7 @@ class PlaybackService : MediaSessionService() {
                 player.pause()
             }
         })
-        session = MediaSession.Builder(this, player).build()
+        session = MediaSession.Builder(this, player).setBitmapLoader(artwork).build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -142,6 +143,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         session = null
+        artwork.close()
         files.close()
         super.onDestroy()
     }

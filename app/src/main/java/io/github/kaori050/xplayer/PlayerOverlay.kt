@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -196,6 +197,7 @@ private fun QueueList(p:Player,index:Int,revision:Int,modifier:Modifier,save:()-
                     }
                     Row(Modifier.weight(1f).fillMaxHeight().clickable { p.seekToDefaultPosition(i); p.prepare(); p.play() },
                         verticalAlignment=Alignment.CenterVertically) {
+                        Thumbnail(song.artSource, 32.dp)
                         Text(song.titleText,Modifier.weight(1f),fontSize=14.sp,maxLines=1,overflow=TextOverflow.Ellipsis,
                             fontWeight=if(active) FontWeight.Bold else FontWeight.Normal)
                         Text(clock(song.mediaMetadata.durationMs ?: -1),fontSize=12.sp)
