@@ -55,7 +55,7 @@ internal fun contrast(a:Color,b:Color):Float {
     val x=a.luminance(); val y=b.luminance()
     return (maxOf(x,y)+.05f)/(minOf(x,y)+.05f)
 }
-private fun readable(candidate:Color,vararg backgrounds:Color):Color {
+private fun readable(candidate:Color,backgrounds:List<Color>):Color {
     if(backgrounds.all { contrast(candidate,it)>=4.5f }) return candidate
     val fallback=listOf(Color.Black,Color.White).maxBy { c->backgrounds.minOf { contrast(c,it) } }
     for(i in 1..20) {
@@ -72,14 +72,14 @@ internal fun design(style:PlayerStyle,dark:Boolean,art:Color?=null):DesignTokens
     val surface=tint(p.surface,if(dark) .08f else .07f)
     val panel=tint(p.panel,if(dark) .11f else .15f)
     val fg=if(dark) Color.White else Color(0xFF17191B)
-    val onSurface=readable(fg,surface,bg,panel)
-    val subtle=if(dark) Color.White else readable(Color(p.muted),surface,bg,panel)
-    val accent=readable(tint(p.accent,.50f),bg,surface,panel)
-    val onAccent=readable(if(dark) Color.Black else Color.White,accent)
+    val onSurface=readable(fg,listOf(surface,bg,panel))
+    val subtle=if(dark) Color.White else readable(Color(p.muted),listOf(surface,bg,panel))
+    val accent=readable(tint(p.accent,.50f),listOf(bg,surface,panel))
+    val onAccent=readable(if(dark) Color.Black else Color.White,listOf(accent))
     val border=lerp(panel,onSurface,if(dark) .28f else .25f)
     val primaryContainer=lerp(panel,accent,.13f)
-    val onContainer=readable(onSurface,primaryContainer)
-    val error=readable(if(dark) Color(0xFFFFB4AB) else Color(0xFF9E2522),bg,surface)
+    val onContainer=readable(onSurface,listOf(primaryContainer))
+    val error=readable(if(dark) Color(0xFFFFB4AB) else Color(0xFF9E2522),listOf(bg,surface))
     val cs=(if(dark) darkColorScheme() else lightColorScheme()).copy(
         primary=accent,onPrimary=onAccent,primaryContainer=primaryContainer,onPrimaryContainer=onContainer,
         secondary=accent,onSecondary=onAccent,secondaryContainer=panel,onSecondaryContainer=onSurface,
@@ -89,7 +89,7 @@ internal fun design(style:PlayerStyle,dark:Boolean,art:Color?=null):DesignTokens
         surfaceContainerLowest=bg,surfaceContainerLow=lerp(bg,surface,.60f),surfaceContainer=surface,
         surfaceContainerHigh=lerp(surface,panel,.55f),surfaceContainerHighest=panel,
         inverseSurface=onSurface,inverseOnSurface=surface,inversePrimary=onAccent,
-        error=error,onError=readable(if(dark) Color.Black else Color.White,error),
+        error=error,onError=readable(if(dark) Color.Black else Color.White,listOf(error)),
         errorContainer=panel,onErrorContainer=onSurface,surfaceBright=surface,surfaceDim=bg)
     val radius=when(style) { PlayerStyle.SATURN->18; PlayerStyle.CLASSIC->4; PlayerStyle.MATERIAL->30; PlayerStyle.CD->9; PlayerStyle.TURNTABLE->6; PlayerStyle.VINYL->3 }
     val shape=Shapes(extraSmall=RoundedCornerShape((radius/3).coerceAtLeast(2).dp),
