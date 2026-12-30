@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_gallery">Galería de temas</string>
+    <string name="theme_saturn_description">Geometría monocroma y reproductor curvo.</string>
+    <string name="theme_classic_description">Interfaz compacta, sencilla y ligera.</string>
+    <string name="theme_material_description">Formas expresivas y colores de la portada.</string>
+    <string name="theme_cd_description">Metal plateado y controles digitales.</string>
+    <string name="theme_turntable_description">Metal cálido, vinilo y controles analógicos.</string>
+    <string name="theme_vinyl_description">Fundas de papel y tipografía editorial.</string>
+</resources>

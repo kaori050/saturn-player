@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_gallery">Theme gallery</string>
+    <string name="theme_saturn_description">Monochrome geometry and a curved player.</string>
+    <string name="theme_classic_description">Compact, quiet and lightweight.</string>
+    <string name="theme_material_description">Expressive shapes and artwork colors.</string>
+    <string name="theme_cd_description">Silver hardware and cool digital controls.</string>
+    <string name="theme_turntable_description">Warm metal, vinyl grooves and analog controls.</string>
+    <string name="theme_vinyl_description">Paper sleeves and editorial type.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_gallery">テーマギャラリー</string>
+    <string name="theme_saturn_description">モノクロの幾何学と曲線型プレーヤー。</string>
+    <string name="theme_classic_description">コンパクトで軽量、シンプルな画面。</string>
+    <string name="theme_material_description">表情豊かな形状とアートワークの配色。</string>
+    <string name="theme_cd_description">銀色の筐体とデジタル操作。</string>
+    <string name="theme_turntable_description">温かみのある金属とレコード、アナログ操作。</string>
+    <string name="theme_vinyl_description">紙のジャケットと編集風の文字組み。</string>
+</resources>

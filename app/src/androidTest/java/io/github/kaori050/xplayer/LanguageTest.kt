@@ -15,6 +15,15 @@ class LanguageTest {
             val locale=ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) })
             check(locale.getString(R.string.ui_my_music_0)==label)
             check(locale.getString(R.string.ui_about_143).isNotBlank())
+            for(id in listOf(R.string.theme_gallery,R.string.theme_saturn_description,R.string.theme_classic_description,
+                R.string.theme_material_description,R.string.theme_cd_description,R.string.theme_turntable_description,R.string.theme_vinyl_description)) {
+                val localized=locale.getString(id)
+                check(localized.isNotBlank())
+                if(tag!="en") {
+                    val english=ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply { setLocale(Locale.ENGLISH) })
+                    check(localized!=english.getString(id))
+                }
+            }
         }
     }
 }

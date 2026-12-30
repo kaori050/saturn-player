@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — global theme system
+
+- Root design tokens for all six styles, independent light/dark/system colors and artwork-adaptive Material 3 and Vinyl Sleeve palettes.
+- Theme gallery, themed navigation, library and streaming rows, album cards, mini player, dialogs, controls and equalizer.
+- Theme switching retains the shared MediaSession, playback queue and library state.
+- Added contrast and locale checks; Android smoke workflow captures four screens per style.
 ## 0.4-beta — Saturn Player
 
 - Add five optional Now Playing styles alongside Saturn, a persistent appearance picker and mini-player seek controls.

@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.ThemedTextButton as TextButton
+import io.github.kaori050.xplayer.ThemedIconButton as IconButton
 import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,52 +39,6 @@ enum class PlayerStyle(val label:String) {
 }
 
 @Composable
-internal fun AppearancePicker(theme:Int,style:PlayerStyle,onTheme:(Int)->Unit,onStyle:(PlayerStyle)->Unit,close:()->Unit) {
-    AlertDialog(onDismissRequest=close,title={ Text(tr(R.string.ui_appearance_113)) },text={
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            Row(horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-                listOf(tr(R.string.ui_system_4),tr(R.string.ui_light_5),tr(R.string.ui_dark_6)).forEachIndexed { i,name ->
-                    FilterChip(theme==i,{ onTheme(i) },{ Text(name) })
-                }
-            }
-            PlayerStyle.entries.chunked(2).forEach { pair ->
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { option ->
-                        val colors=MaterialTheme.colorScheme
-                        Card(Modifier.weight(1f).padding(vertical=4.dp).clickable { onStyle(option) },
-                            colors=CardDefaults.cardColors(containerColor=if(option==style) colors.secondaryContainer else colors.surfaceContainer)) {
-                            Box(Modifier.fillMaxWidth().height(78.dp).padding(10.dp),contentAlignment=Alignment.Center) {
-                                Canvas(Modifier.size(70.dp,56.dp)) {
-                                    val ink=colors.onSurface
-                                    val c=ink.copy(alpha=.24f)
-                                    when(option) {
-                                        PlayerStyle.SATURN -> drawRoundRect(c,Offset(size.width*.23f,0f),Size(size.width*.54f,size.height*.8f),CornerRadius(size.width*.24f))
-                                        PlayerStyle.CD -> { drawCircle(c,size.height*.43f); drawCircle(colors.surface,size.height*.08f) }
-                                        PlayerStyle.TURNTABLE -> {
-                                            drawRoundRect(c,cornerRadius=CornerRadius(7.dp.toPx()))
-                                            drawCircle(ink.copy(alpha=.6f),size.height*.38f)
-                                            drawCircle(c,size.height*.16f)
-                                            drawLine(ink,Offset(size.width*.9f,size.height*.12f),Offset(size.width*.66f,size.height*.64f),3.dp.toPx())
-                                        }
-                                        PlayerStyle.VINYL -> {
-                                            drawCircle(ink.copy(alpha=.7f),size.height*.38f,Offset(size.width*.65f,size.height*.46f))
-                                            drawRoundRect(c,Offset(size.width*.04f,0f),Size(size.height*.82f,size.height*.82f),CornerRadius(4.dp.toPx()))
-                                        }
-                                        else -> drawRoundRect(c,Offset(size.width*.18f,0f),Size(size.height*.83f,size.height*.83f),CornerRadius(if(option==PlayerStyle.MATERIAL) 13.dp.toPx() else 3.dp.toPx()))
-                                    }
-                                    drawLine(ink,Offset(size.width*.25f,size.height*.95f),Offset(size.width*.75f,size.height*.95f),2.dp.toPx(),StrokeCap.Round)
-                                }
-                            }
-                            Text(option.label,Modifier.padding(horizontal=10.dp,vertical=6.dp),maxLines=1,fontSize=12.sp)
-                        }
-                    }
-                }
-            }
-        }
-    },confirmButton={ TextButton(close) { Text(tr(R.string.ui_close_3)) } })
-}
-
-@Composable
 internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:Boolean=false,times:Boolean=true,miniTime:Boolean=false) {
     var position by remember(item) { mutableLongStateOf(p.currentPosition) }
     var duration by remember(item) { mutableLongStateOf(p.duration) }
@@ -99,7 +55,7 @@ internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:
     }
     var preview by remember(item) { mutableStateOf<Float?>(null) }
     val raw=if(duration>0) (position.toFloat()/duration).coerceIn(0f,1f) else 0f
-    val progress by animateFloatAsState(preview ?: raw,tween(if(preview==null) 190 else 0),label="progress")
+    val progress by animateFloatAsState(preview ?: raw,tween(if(preview==null) designTokens.motion.duration else 0),label="progress")
     val phase=remember { mutableFloatStateOf(0f) }
     val animations=remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
     LaunchedEffect(wavy,moving,animations) {
@@ -114,7 +70,7 @@ internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:
     val ink=MaterialTheme.colorScheme.primary
     Column(modifier) {
         if(miniTime) Text(clock(preview?.let { (duration*it).toLong() } ?: position)+" / "+clock(duration),
-            fontSize=10.sp,lineHeight=12.sp,modifier=Modifier.padding(start=72.dp))
+            style=MaterialTheme.typography.labelSmall.copy(fontFamily=designTokens.numericFont),modifier=Modifier.padding(start=if(designTokens.style==PlayerStyle.SATURN) 72.dp else 0.dp))
         Canvas(Modifier.fillMaxWidth().height(if(times) 40.dp else 14.dp).semantics {
             progressBarRangeInfo=ProgressBarRangeInfo(progress,0f..1f)
             if(seekable) setProgress { p.seekTo((it.coerceIn(0f,1f)*duration).toLong()); true }
@@ -170,33 +126,14 @@ internal fun AlternativePlayer(style:PlayerStyle,p:Player,item:MediaItem,playing
     panel:String,show:(String)->Unit,local:MusicViewModel,remote:StreamViewModel,modifier:Modifier) {
     val base=MaterialTheme.colorScheme
     val ctx=LocalContext.current
-    val palette by produceState<Color?>(null,item.artSource,style) {
-        value=null
-        if(style!=PlayerStyle.CLASSIC) {
-            val bmp=artwork.load(ctx.applicationContext,item.artSource,160)
-            value=withContext(Dispatchers.Default) {
-                bmp?.let {
-                    var r=0L; var g=0L; var b=0L; var count=0
-                    for(y in 0 until it.height step maxOf(1,it.height/10)) for(x in 0 until it.width step maxOf(1,it.width/10)) {
-                        val pixel=it.getPixel(x,y)
-                        if(android.graphics.Color.alpha(pixel)>128) {
-                            r+=android.graphics.Color.red(pixel); g+=android.graphics.Color.green(pixel); b+=android.graphics.Color.blue(pixel); count++
-                        }
-                    }
-                    if(count==0) null else Color((r/count).toInt(),(g/count).toInt(),(b/count).toInt())
-                }
-            }
-        }
-    }
-    val dark=base.background.luminance()<.5f
-    val bg=palette?.let { lerp(base.background,it,if(dark) .22f else .16f) } ?: base.background
-    val accent=palette?.let { lerp(base.primary,it,.34f) } ?: base.primary
+    val tokens=designTokens
+    val bg=base.background
     val localState by local.ui.collectAsStateWithLifecycle()
     val streamState by remote.ui.collectAsStateWithLifecycle()
     val liked=if(item.mediaId.startsWith("stream:")) streamState.library?.favorites?.any { it.id==item.mediaId }==true
         else localState.library.albums.any { it.id=="xx-favorites" && item.mediaId in it.trackUris }
-    MaterialTheme(colorScheme=base.copy(background=bg,primary=accent,surface=bg)) {
-        Column(modifier.background(bg).padding(horizontal=20.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+    Box {
+        Column(modifier.background(bg).padding(horizontal=tokens.spacing.edge),horizontalAlignment=Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                 Symbol(tr(R.string.ui_minimize_36),"down") { expand(false) }
                 Text(style.label,style=MaterialTheme.typography.titleSmall)
@@ -213,14 +150,14 @@ internal fun AlternativePlayer(style:PlayerStyle,p:Player,item:MediaItem,playing
             }
             Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(item.titleText,fontSize=25.sp,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    Text(item.titleText,style=MaterialTheme.typography.headlineSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
                     Text(item.subtitle,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
                 IconButton({ favorite(item,local,remote,false) }) {
                     Text(if(liked) "♥" else "♡",fontSize=28.sp)
                 }
             }
-            LinearSeek(p,item,Modifier.fillMaxWidth(),style==PlayerStyle.MATERIAL || style==PlayerStyle.VINYL)
+            LinearSeek(p,item,Modifier.fillMaxWidth(),tokens.motion.wave)
             Row(Modifier.fillMaxWidth().padding(vertical=9.dp),verticalAlignment=Alignment.CenterVertically,
                 horizontalArrangement=Arrangement.SpaceBetween) {
                 Symbol(tr(R.string.ui_shuffle_41),"shuffle",Modifier.background(if(p.shuffleModeEnabled) base.secondaryContainer else Color.Transparent,CircleShape)) { p.shuffleModeEnabled=!p.shuffleModeEnabled }
@@ -252,14 +189,15 @@ private fun RecordArtwork(style:PlayerStyle,item:MediaItem,p:Player,modifier:Mod
     var active by remember { mutableStateOf(p.isPlaying) }
     var progress by remember(item) { mutableFloatStateOf(0f) }
     val rotates=style==PlayerStyle.CD || style==PlayerStyle.TURNTABLE || style==PlayerStyle.VINYL
-    LaunchedEffect(p,item) {
+    LaunchedEffect(p,item,rotates) {
+        if(!rotates) return@LaunchedEffect
         while(isActive) {
             active=p.isPlaying
             progress=if(p.duration>0) (p.currentPosition.toFloat()/p.duration).coerceIn(0f,1f) else 0f
             delay(200)
         }
     }
-    val speed by animateFloatAsState(if(active && rotates) 33f else 0f,tween(350),label="record speed")
+    val speed by animateFloatAsState(if(active && rotates) 33f else 0f,tween(designTokens.motion.duration),label="record speed")
     val animations=remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
     val spin=animations && (active || speed>.05f)
     LaunchedEffect(rotates,spin) {
@@ -305,8 +243,8 @@ private fun RecordArtwork(style:PlayerStyle,item:MediaItem,p:Player,modifier:Mod
                     Picture(item.artSource,960)
                 }
             }
-            else -> Box(Modifier.fillMaxSize(.94f).shadow(10.dp,RoundedCornerShape(if(style==PlayerStyle.MATERIAL) 32.dp else 8.dp))
-                .clip(RoundedCornerShape(if(style==PlayerStyle.MATERIAL) 32.dp else 8.dp)).background(Color(0xff242424))) {
+            else -> Box(Modifier.fillMaxSize(.94f).shadow(designTokens.elevation,designTokens.shapes.extraLarge)
+                .clip(designTokens.shapes.extraLarge).background(Color(0xff242424))) {
                 Picture(item.artSource,960)
             }
         }

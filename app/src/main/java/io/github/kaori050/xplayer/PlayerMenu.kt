@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.ThemedDialog as AlertDialog
+import io.github.kaori050.xplayer.ThemedTextButton as TextButton
 import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -78,6 +80,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
         DropdownMenu(true,dismiss) {
             fun select(name:String)=show(name)
             DropdownMenuItem({ Text(tr(R.string.ui_equalizer_47)) },{ select("eq") })
+            DropdownMenuItem({ Text(tr(R.string.ui_appearance_113)) },{ select("appearance") })
             DropdownMenuItem({ Text(if(liked) tr(R.string.ui_remove_from_favorites_49) else tr(R.string.ui_add_to_favorites_48)) },{
                 favorite(item,music,streams,false)
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_gallery">Galerie de thèmes</string>
+    <string name="theme_saturn_description">Géométrie monochrome et lecteur incurvé.</string>
+    <string name="theme_classic_description">Interface compacte, sobre et légère.</string>
+    <string name="theme_material_description">Formes expressives et couleurs de la pochette.</string>
+    <string name="theme_cd_description">Métal argenté et commandes numériques.</string>
+    <string name="theme_turntable_description">Métal chaleureux, vinyle et commandes analogiques.</string>
+    <string name="theme_vinyl_description">Pochettes papier et typographie éditoriale.</string>
+</resources>

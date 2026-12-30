@@ -1,6 +1,7 @@
 package io.github.kaori050.xplayer
 
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,8 +27,11 @@ internal fun SaturnText(
     style: TextStyle = LocalTextStyle.current
 ) {
     val scheme = MaterialTheme.colorScheme
+    val inherited=LocalContentColor.current
+    // Filled controls must use their contrasting on-color even in dark mode.
+    val resolved=if(color!=Color.Unspecified) color else if(designTokens.dark && inherited!=scheme.onPrimary && inherited!=scheme.inverseOnSurface) scheme.onSurface else inherited
     androidx.compose.material3.Text(text, modifier,
-        color = if (scheme.background.luminance() < .5f) scheme.onSurface else color,
+        color = resolved,
         fontSize = fontSize, fontWeight = fontWeight, lineHeight = lineHeight,
         overflow = overflow, maxLines = maxLines, style = style)
 }

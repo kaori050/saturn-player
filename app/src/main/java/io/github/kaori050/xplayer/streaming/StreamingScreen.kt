@@ -2,6 +2,7 @@ package io.github.kaori050.xplayer.streaming
 
 import io.github.kaori050.xplayer.R
 import io.github.kaori050.xplayer.tr
+import io.github.kaori050.xplayer.*
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -10,6 +11,10 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.ThemedChip as FilterChip
+import io.github.kaori050.xplayer.ThemedDialog as AlertDialog
+import io.github.kaori050.xplayer.ThemedTextButton as TextButton
+import io.github.kaori050.xplayer.ThemedIconButton as IconButton
 import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,7 +50,7 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
         vm.search(query, source)
     }
     BackHandler(section != "search" && !creating && adding == null) { section = "search" }
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).imePadding()) {
+    Column(Modifier.fillMaxSize().padding(horizontal=designTokens.spacing.edge).imePadding()) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { FilterChip(section == "search", { section = "search" }, { Text(tr(R.string.ui_search_65)) }) }
             item { FilterChip(section == "favorites", { section = "favorites" }, { Text(tr(R.string.ui_favorites_34)) }) }
@@ -58,11 +63,7 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
             TextButton({ if (library == null) vm.load() }) { Text(state.error) }
         }
         if (section == "search") {
-            OutlinedTextField(query, { query = it.take(160) }, Modifier.fillMaxWidth(),
-                placeholder = { Text(tr(R.string.ui_track_or_artist_74)) }, singleLine = true,
-                trailingIcon = { TextButton({ submit() }, enabled = query.isNotBlank()) { Text(tr(R.string.ui_search_66)) } },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { submit() }))
+            ThemedSearchBar(query,{ query=it.take(160) },Modifier.fillMaxWidth(),hint=tr(R.string.ui_track_or_artist_74),submit=::submit)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(listOf<Catalog?>(null) + Catalog.entries) { provider ->
                     FilterChip(source == provider, { source = provider }, { Text(provider?.label ?: tr(R.string.ui_all_67)) })
@@ -92,22 +93,12 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
             LazyColumn(Modifier.weight(1f)) {
                 itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
                     val liked = song.id in favorites
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.weight(1f).clickable(enabled = player != null) {
+                    val time=if(song.seconds>0) "%d:%02d".format(song.seconds/60,song.seconds%60) else "—"
+                    ThemedTrackRow(song.title,song.author+" · "+song.source.label,song.cover.orEmpty(),time,enabled=player!=null,
+                        onClick={
                             focus.clearFocus()
-                            player?.startSongs(if (section == "search") listOf(song) else songs,
-                                if (section == "search") 0 else index)
-                        }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            io.github.kaori050.xplayer.Thumbnail(song.cover.orEmpty())
-                            Column(Modifier.weight(1f)) {
-                                Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(song.author, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                                val time = if (song.seconds > 0) "%d:%02d".format(song.seconds / 60, song.seconds % 60) else "—"
-                                Text(song.source.label + " · " + time, style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
+                            player?.startSongs(if(section=="search") listOf(song) else songs,if(section=="search") 0 else index)
+                        },trailing={
                         IconButton({ vm.edit { it.toggle(song) } }, enabled = library != null && !state.saving,
                             modifier = Modifier.semantics {
                                 contentDescription = if (liked) tr(R.string.ui_remove_from_favorites_49) else tr(R.string.ui_add_to_favorites_48)
@@ -116,7 +107,7 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
                             modifier = Modifier.semantics { contentDescription = tr(R.string.ui_edit_playlists_72) }) {
                             Text(if (mix == null) "+" else "⋯", fontSize = 23.sp)
                         }
-                    }
+                    })
                 }
                 if (section == "search" && state.more) item {
                     TextButton(vm::more, Modifier.fillMaxWidth()) { Text(tr(R.string.ui_more_results_77)) }

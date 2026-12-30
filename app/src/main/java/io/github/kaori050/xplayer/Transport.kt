@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.ThemedIconButton as IconButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -39,13 +40,15 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 
 @Composable
 fun Symbol(label:String,kind:String,modifier:Modifier=Modifier,enabled:Boolean=true,action:()->Unit) {
+    val tokens=designTokens
     val ink=MaterialTheme.colorScheme.onSurface.copy(alpha=if(enabled) 1f else .3f)
+    val stroke=when(tokens.icons) { IconStyle.THIN->1.5f; IconStyle.MECHANICAL->2.4f; IconStyle.SOLID->2f }
     IconButton(action,modifier.semantics { contentDescription=label },enabled=enabled) {
         Crossfade(kind,label="transport") { glyph ->
             Canvas(Modifier.size(24.dp)) {
                 val u=size.width/24
                 fun pt(x:Int,y:Int)=Offset(x*u,y*u)
-                fun line(x:Int,y:Int,a:Int,b:Int)=drawLine(ink,pt(x,y),pt(a,b),1.8f*u,StrokeCap.Round)
+                fun line(x:Int,y:Int,a:Int,b:Int)=drawLine(ink,pt(x,y),pt(a,b),stroke*u,if(tokens.mechanical) StrokeCap.Square else StrokeCap.Round)
                 fun triangle(x:Int,y:Int,w:Int,h:Int) {
                     drawPath(Path().apply {
                         moveTo(x*u,(y-h)*u)
@@ -79,7 +82,8 @@ fun Symbol(label:String,kind:String,modifier:Modifier=Modifier,enabled:Boolean=t
 fun Play(p:Player,playing:Boolean,diameter:Dp,raised:Boolean,modifier:Modifier=Modifier,expressive:Boolean=false) {
     val source=remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if(pressed) .9f else 1f,label="press")
+    val tkn=designTokens
+    val scale by animateFloatAsState(if(pressed && tkn.motion.duration>0) .9f else 1f,tween(tkn.motion.duration),label="press")
     val palette=MaterialTheme.colorScheme
     val toggle={
         if(playing) p.pause() else {
@@ -89,13 +93,13 @@ fun Play(p:Player,playing:Boolean,diameter:Dp,raised:Boolean,modifier:Modifier=M
         }
     }
     val corner by animateDpAsState(if(expressive && playing) 22.dp else diameter/2,label="play shape")
-    val shape=if(expressive) RoundedCornerShape(corner) else CircleShape
-    Box(modifier.size(diameter).scale(scale).shadow(if(raised) 15.dp else 0.dp,shape)
+    val shape=if(expressive) RoundedCornerShape(corner) else if(tkn.mechanical || tkn.style==PlayerStyle.CLASSIC) tkn.shapes.medium else CircleShape
+    Box(modifier.size(diameter).scale(scale).shadow(if(raised) tkn.elevation else 0.dp,shape)
         .background(if(raised) palette.primary else Color.Transparent,shape)
         .clip(shape).clickable(source,null,onClick=toggle)
         .semantics { contentDescription=if(playing) tr(R.string.ui_pause_38) else tr(R.string.ui_play_37) },contentAlignment=Alignment.Center) {
         val ink=if(raised) palette.onPrimary else palette.primary
-        val t by animateFloatAsState(if(playing) 1f else 0f,label="pause morph")
+        val t by animateFloatAsState(if(playing) 1f else 0f,tween(tkn.motion.duration),label="pause morph")
         Canvas(Modifier.size(diameter*.42f)) {
             val u=size.width
             fun bar(x:Float,end:Float,h:Float,e:Float) {
@@ -140,7 +144,9 @@ internal fun SeekTrackButton(p:Player,forward:Boolean,modifier:Modifier=Modifier
     val active=(if(forward) p.hasNextMediaItem() else p.hasPreviousMediaItem()) || p.isCurrentMediaItemSeekable
     val currentSkip by rememberUpdatedState(skip)
     val ink=MaterialTheme.colorScheme.onSurface.copy(alpha=if(active) 1f else .3f)
-    Box(modifier.size(diameter).clip(CircleShape).semantics {
+    val tkn=designTokens
+    val shape=if(tkn.mechanical || tkn.style==PlayerStyle.CLASSIC) tkn.shapes.small else CircleShape
+    Box(modifier.size(diameter).clip(shape).then(if(tkn.mechanical) Modifier.background(tkn.colors.surfaceContainerHigh,shape).border(1.dp,tkn.colors.outline,shape) else Modifier).semantics {
         contentDescription=label
         if(active) onClick { currentSkip(); true }
         else disabled()

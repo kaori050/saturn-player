@@ -15,9 +15,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.ui.platform.LocalContext
-import io.github.kaori050.xplayer.Thumbnail
+import io.github.kaori050.xplayer.*
+import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.ThemedChip as FilterChip
+import io.github.kaori050.xplayer.ThemedDialog as AlertDialog
+import io.github.kaori050.xplayer.ThemedTextButton as TextButton
 import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,7 +65,8 @@ fun MyMusic(
     }
     val enabled = state.ready && !state.busy
     BackHandler(enabled = album != null && !editing) { albumId = null }
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    val tokens=designTokens
+    Column(Modifier.fillMaxSize().padding(horizontal = tokens.spacing.edge)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(tr(R.string.ui_library_8), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
             TextButton(onClick = { model.draftTracks.clear(); editing = true }, enabled = enabled && library.tracks.isNotEmpty()) {
@@ -121,8 +126,20 @@ fun MyMusic(
                 FilterChip(category==choice,{ category=choice; browsingFolders=choice==Category.FOLDERS; groupKey=null; albumId=null; query="" },{ Text(choice.label) })
             }
         }
-        OutlinedTextField(query,{ query=it; groupKey=null },Modifier.fillMaxWidth(),singleLine=true,
-            label={ Text(tr(R.string.ui_search_library_129)) })
+        ThemedSearchBar(query,{ query=it; groupKey=null },Modifier.fillMaxWidth(),hint=tr(R.string.ui_search_library_129))
+        if(tokens.library==LibraryStyle.SLEEVE && category==Category.FOLDERS && !browsingFolders && query.isBlank() && albumId==null &&
+            LocalConfiguration.current.screenHeightDp>650 && library.tracks.isNotEmpty()) {
+            val collection=remember(library) { LibraryIndex(library).albums.take(10) }
+            if(collection.isNotEmpty()) {
+                Text(tr(R.string.ui_albums_114),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(top=6.dp))
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(tokens.spacing.gap)) {
+                    items(collection,key={ it.key }) { group ->
+                        ThemedAlbumCard(group.name,group.detail,group.tracks.firstOrNull()?.uri.orEmpty(),true,
+                            { category=Category.ALBUMS; groupKey=group.key },Modifier.width(136.dp))
+                    }
+                }
+            }
+        }
         if(category!=Category.FOLDERS || browsingFolders || query.isNotBlank()) {
             IndexedLibrary(library,category,query,groupKey,{ groupKey=it },preferences,player,Modifier.weight(1f))
         } else {
@@ -144,7 +161,7 @@ fun MyMusic(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text((album?.name ?: tr(R.string.ui_tracks_14)) + " · " + tracks.size, Modifier.weight(1f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TextButton(enabled = player != null, onClick = { player?.playList(tracks, 0) }) {
+                ThemedButton(enabled = player != null, onClick = { player?.playList(tracks, 0) }) {
                     Text(tr(R.string.ui_play_all_16))
                 }
             }
@@ -183,19 +200,9 @@ private fun SingleLine(value: String) {
 
 @Composable
 private fun TrackRow(track: Track, selected: Boolean? = null, enabled: Boolean = true, onClick: () -> Unit) {
-    val seconds = track.durationMs / 1000
-    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (selected != null) Checkbox(selected, null, Modifier.padding(end = 12.dp))
-        io.github.kaori050.xplayer.Thumbnail(track.uri)
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            SingleLine(track.title)
-            Text(track.artist.ifBlank { track.filename }, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(if (track.durationMs > 0) "%d:%02d".format(seconds / 60, seconds % 60) else "—",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    val seconds=track.durationMs/1000
+    ThemedTrackRow(track.title,track.artist.ifBlank { track.filename },track.uri,
+        if(track.durationMs>0) "%d:%02d".format(seconds/60,seconds%60) else "—",enabled,selected,onClick)
 }
 
 @Composable
@@ -255,7 +262,10 @@ private fun AlbumDialog(state: MusicState, checked: SnapshotStateList<String>, s
 private fun IndexedLibrary(library:MusicLibrary,category:Category,query:String,key:String?,select:(String?)->Unit,
     prefs:android.content.SharedPreferences,player:Player?,modifier:Modifier) {
     val index=remember(library) { LibraryIndex(library) }
-    var grid by remember { mutableStateOf(prefs.getBoolean("grid",false)) }
+    val tokens=designTokens
+    val defaultGrid=tokens.library in listOf(LibraryStyle.DISC,LibraryStyle.RECORD,LibraryStyle.SLEEVE,LibraryStyle.TILES)
+    var gridChoice by remember { mutableStateOf<Boolean?>(if(prefs.contains("grid")) prefs.getBoolean("grid",false) else null) }
+    val grid=gridChoice ?: defaultGrid
     var menu by remember { mutableStateOf(false) }
     var sort by remember(category) {
         mutableStateOf(TrackSort.entries.firstOrNull { it.name==prefs.getString("sort:"+category.name,null) }
@@ -295,7 +305,7 @@ private fun IndexedLibrary(library:MusicLibrary,category:Category,query:String,k
         Row(verticalAlignment=Alignment.CenterVertically) {
             if(selected!=null) TextButton({ select(null) }) { Text("‹") }
             Text(selected?.name ?: category.label,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
-            if(listing && category==Category.ALBUMS) TextButton({ grid=!grid; prefs.edit().putBoolean("grid",grid).apply() }) { Text(if(grid) tr(R.string.ui_list_130) else tr(R.string.ui_grid_131)) }
+            if(listing && category==Category.ALBUMS) TextButton({ gridChoice=!grid; prefs.edit().putBoolean("grid",!grid).apply() }) { Text(if(grid) tr(R.string.ui_list_130) else tr(R.string.ui_grid_131)) }
             Box {
                 TextButton({ menu=true }) { Text(tr(R.string.ui_sort_132)) }
                 DropdownMenu(menu,{ menu=false }) {
@@ -311,21 +321,15 @@ private fun IndexedLibrary(library:MusicLibrary,category:Category,query:String,k
             TextButton({ player?.shuffleModeEnabled=true; player?.playList(tracks,tracks.indices.random()) },enabled=player!=null) { Text(tr(R.string.ui_shuffle_41)) }
         }
         if(listing && grid && category==Category.ALBUMS && query.isBlank()) {
-            LazyVerticalGrid(GridCells.Adaptive(130.dp),Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            LazyVerticalGrid(GridCells.Adaptive(if(tokens.library==LibraryStyle.SLEEVE) 155.dp else 130.dp),Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(sortedGroups,key={ it.key }) { group ->
-                    Column(Modifier.clickable { select(group.key) }.padding(6.dp)) {
-                        Thumbnail(group.tracks.firstOrNull()?.uri.orEmpty(),112.dp)
-                        SingleLine(group.name); SingleLine(group.detail)
-                    }
+                    ThemedAlbumCard(group.name,group.detail,group.tracks.firstOrNull()?.uri.orEmpty(),true,{ select(group.key) })
                 }
             }
         } else LazyColumn(Modifier.weight(1f)) {
             if(listing) items(sortedGroups,key={ it.key }) { group ->
-                Row(Modifier.fillMaxWidth().clickable { select(group.key) }.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
-                    Thumbnail(group.tracks.firstOrNull()?.uri.orEmpty())
-                    Column(Modifier.weight(1f)) { SingleLine(group.name); SingleLine(group.detail.ifBlank { io.github.kaori050.xplayer.Language.quantity(R.plurals.track_count,group.tracks.size) }) }
-                    Text("${group.tracks.size}")
-                }
+                ThemedAlbumCard(group.name,group.detail.ifBlank { Language.quantity(R.plurals.track_count,group.tracks.size) },
+                    group.tracks.firstOrNull()?.uri.orEmpty(),false,{ select(group.key) })
             }
             if(selected!=null && category==Category.ARTISTS) {
                 val albums=index.albums.filter { album -> album.tracks.any { t -> t.artist.equals(selected.name,true) } }

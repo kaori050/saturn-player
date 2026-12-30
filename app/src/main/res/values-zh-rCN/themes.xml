@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_gallery">主题画廊</string>
+    <string name="theme_saturn_description">单色几何与弧形播放器。</string>
+    <string name="theme_classic_description">紧凑、简洁、轻量。</string>
+    <string name="theme_material_description">富有表现力的形状与封面配色。</string>
+    <string name="theme_cd_description">银色机身与冷色数字控件。</string>
+    <string name="theme_turntable_description">暖色金属、唱片纹路和模拟控制。</string>
+    <string name="theme_vinyl_description">纸质唱片封套与编辑式排版。</string>
+</resources>

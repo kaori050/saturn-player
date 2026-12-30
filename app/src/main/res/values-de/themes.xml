@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_gallery">Themengalerie</string>
+    <string name="theme_saturn_description">Monochrome Geometrie und gebogener Player.</string>
+    <string name="theme_classic_description">Kompakt, schlicht und leicht.</string>
+    <string name="theme_material_description">Expressive Formen und Coverfarben.</string>
+    <string name="theme_cd_description">Silbernes Gehäuse und digitale Bedienelemente.</string>
+    <string name="theme_turntable_description">Warmes Metall, Vinyl und analoge Bedienung.</string>
+    <string name="theme_vinyl_description">Plattenhüllen und redaktionelle Typografie.</string>
+</resources>

@@ -62,10 +62,7 @@ internal val MediaItem.artSource: String get() =
 
 @Composable
 internal fun Thumbnail(source: String, size: Dp = 44.dp) {
-    Box(Modifier.padding(end = 10.dp).size(size).clip(RoundedCornerShape(8.dp))
-        .background(Color(0xff242424)), contentAlignment = Alignment.Center) {
-        Picture(source, 160)
-    }
+    ThemedArtwork(source,Modifier.padding(end=designTokens.spacing.gap).size(size))
 }
 
 @Composable
@@ -84,8 +81,9 @@ internal fun BoxScope.Picture(source: String, edge: Int, fraction: Float = 0f) {
             Image(androidx.compose.ui.res.painterResource(R.drawable.saturn_foreground),
                 null, Modifier.fillMaxWidth().aspectRatio(1f).offset(y=(-16*fraction).dp).scale(1.25f))
         } else {
-            val opacity = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { opacity.animateTo(1f, tween(170)) }
+            val duration=designTokens.motion.duration
+            val opacity = remember { Animatable(if(duration==0) 1f else 0f) }
+            LaunchedEffect(duration) { if(duration==0) opacity.snapTo(1f) else opacity.animateTo(1f,tween(duration)) }
             Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer { alpha = opacity.value },
                 contentScale = ContentScale.Crop)
         }

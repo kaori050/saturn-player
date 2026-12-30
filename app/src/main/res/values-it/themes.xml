@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_gallery">Galleria dei temi</string>
+    <string name="theme_saturn_description">Geometria monocromatica e lettore curvo.</string>
+    <string name="theme_classic_description">Interfaccia compatta, discreta e leggera.</string>
+    <string name="theme_material_description">Forme espressive e colori della copertina.</string>
+    <string name="theme_cd_description">Metallo argentato e comandi digitali.</string>
+    <string name="theme_turntable_description">Metallo caldo, vinile e comandi analogici.</string>
+    <string name="theme_vinyl_description">Custodie di carta e tipografia editoriale.</string>
+</resources>

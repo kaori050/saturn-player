@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_gallery">Галерея тем</string>
+    <string name="theme_saturn_description">Монохромная геометрия и дугообразный плеер.</string>
+    <string name="theme_classic_description">Компактный и лёгкий интерфейс.</string>
+    <string name="theme_material_description">Выразительные формы и цвета обложки.</string>
+    <string name="theme_cd_description">Серебристый корпус и цифровые элементы.</string>
+    <string name="theme_turntable_description">Тёплый металл, винил и аналоговое управление.</string>
+    <string name="theme_vinyl_description">Бумажные конверты и редакционная типографика.</string>
+</resources>

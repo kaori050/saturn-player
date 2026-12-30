@@ -6,6 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.ThemedDialog as AlertDialog
+import io.github.kaori050.xplayer.ThemedTextButton as TextButton
+import io.github.kaori050.xplayer.ThemedIconButton as IconButton
 import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,28 +65,16 @@ class MainActivity : ComponentActivity() {
             var style by remember { mutableStateOf(PlayerStyle.entries.firstOrNull { it.name==prefs.getString("style","SATURN") } ?: PlayerStyle.SATURN) }
             var appearance by rememberSaveable { mutableStateOf(false) }
             val dark=theme==2 || (theme==0 && androidx.compose.foundation.isSystemInDarkTheme())
-            val colors=if(dark) darkColorScheme(
-                background=Color(0xFF101010),surface=Color(0xFF1B1B1B),
-                primary=Color.White,onPrimary=Color(0xFF101010),
-                onBackground=Color.White,onSurface=Color.White,
-                surfaceContainer=Color(0xff202020),surfaceContainerHigh=Color(0xff282828),
-                surfaceContainerHighest=Color(0xff343434),surfaceContainerLow=Color(0xff181818),
-                surfaceContainerLowest=Color(0xff101010),surfaceTint=Color.Transparent,
-                secondary=Color.White, onPrimaryContainer=Color.White, error=Color.White,
-                onSurfaceVariant=Color.White,secondaryContainer=Color(0xFF414141),onSecondaryContainer=Color.White
-            ) else lightColorScheme(
-                background=Color(0xFFF2F2F2),surface=Color.White,
-                primary=Color(0xFF101010),onPrimary=Color.White,
-                onBackground=Color(0xFF101010),onSurface=Color(0xFF101010),
-                onSurfaceVariant=Color(0xFF858585),secondaryContainer=Color(0xFFDEDEDE),onSecondaryContainer=Color.Black
-            )
             SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window,window.decorView).apply {
                     isAppearanceLightStatusBars=!dark
                     isAppearanceLightNavigationBars=!dark
                 }
             }
-            MaterialTheme(colorScheme=colors) {
+            SaturnTheme(style,dark,controller) {
+                val tokens=designTokens
+                val density=LocalDensity.current
+                var navHeight by remember { mutableStateOf(0.dp) }
                 var online by rememberSaveable { mutableStateOf(false) }
                 var settings by rememberSaveable { mutableStateOf(false) }
                 var about by rememberSaveable { mutableStateOf(false) }
@@ -98,8 +91,6 @@ class MainActivity : ComponentActivity() {
                 SideEffect { StreamHttp.quality=quality }
                 if(about) About(state.library) { about=false }
                 if(accounts) StreamingAccounts { accounts=false }
-                if(appearance) AppearancePicker(theme,style,{ theme=it; prefs.edit().putInt("theme",it).apply() },
-                    { style=it; prefs.edit().putString("style",it.name).apply() },{ appearance=false })
                 if (settings) {
                     AlertDialog(
                         onDismissRequest = { settings = false },
@@ -117,7 +108,7 @@ class MainActivity : ComponentActivity() {
                                 theme=(theme+1)%3
                                 prefs.edit().putInt("theme",theme).apply()
                             }) { Text(tr(R.string.ui_theme_7)+listOf(tr(R.string.ui_system_4),tr(R.string.ui_light_5),tr(R.string.ui_dark_6))[theme]) }
-                            TextButton({ settings=false; appearance=true }) { Text(localLabel("Appearance")+" · "+style.label) }
+                            TextButton({ appearance=true }) { Text(localLabel("Appearance")+" · "+style.label) }
                             TextButton({ quality=StreamQuality.entries[(quality.ordinal+1)%StreamQuality.entries.size]
                                 prefs.edit().putString("quality",quality.name).apply() }) { Text(localLabel("Streaming quality")+" · "+quality.label) }
                             TextButton({ settings=false; languages=true }) { Text(localLabel("Language")) }
@@ -131,13 +122,14 @@ class MainActivity : ComponentActivity() {
                 var hasTrack by remember { mutableStateOf(false) }
                 var equalizer by rememberSaveable { mutableStateOf(false) }
                 Box(Modifier.fillMaxSize()) {
-                Scaffold { padding ->
-                    Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(bottom=if(hasTrack) 94.dp else 0.dp)) {
+                Scaffold(containerColor=tokens.colors.background,bottomBar={
+                    if(tokens.navigation==NavigationStyle.MATERIAL) ThemedNavigationBar(online,{ online=it },Modifier.onSizeChanged { size -> navHeight=with(density){ size.height.toDp() } })
+                }) { padding ->
+                    Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).padding(bottom=if(hasTrack) tokens.miniHeight else 0.dp)) {
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            PrimaryTabRow(selectedTabIndex = if (online) 1 else 0, modifier = Modifier.weight(1f)) {
-                                Tab(!online, { online = false }, text = { Text(tr(R.string.ui_my_music_0)) })
-                                Tab(online, { online = true }, text = { Text(tr(R.string.ui_streaming_1)) })
-                            }
+                            if(tokens.navigation==NavigationStyle.MATERIAL) {
+                                Text(getString(R.string.app_name),Modifier.weight(1f).padding(start=tokens.spacing.edge),style=MaterialTheme.typography.titleLarge)
+                            } else ThemedNavigationBar(online,{ online=it },Modifier.weight(1f))
                             IconButton({ appearance = true },Modifier.semantics { contentDescription = tr(R.string.ui_appearance_113) }) {
                                 Text("◐",style=MaterialTheme.typography.titleLarge)
                             }
@@ -159,12 +151,15 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                controller?.let { PlayerOverlay(it,model,streaming,playerError,{ equalizer=true },style) { present -> hasTrack=present } }
+                controller?.let { PlayerOverlay(it,model,streaming,playerError,{ equalizer=true },style,
+                    openAppearance={ appearance=true },miniBottomPadding=if(tokens.navigation==NavigationStyle.MATERIAL) navHeight else 0.dp) { present -> hasTrack=present } }
                 if(equalizer) androidx.compose.ui.window.Dialog({ equalizer=false },
                     androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
-                    EqualizerScreen { equalizer=false }
+                    EqualizerScreen(close={ equalizer=false },openAppearance={ appearance=true })
                 }
                 }
+                if(appearance) AppearancePicker(theme,style,{ theme=it; prefs.edit().putInt("theme",it).apply() },
+                    { style=it; prefs.edit().putString("style",it.name).apply() },{ appearance=false })
             }
         }
     }

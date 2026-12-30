@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.ThemedDialog as AlertDialog
+import io.github.kaori050.xplayer.ThemedTextButton as TextButton
 import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,7 +53,7 @@ private fun Modifier.swipes(expanded:Boolean,open:(Boolean)->Unit,skip:(Boolean)
     }
 
 @Composable
-fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:String?,openEq:()->Unit,style:PlayerStyle,presence:(Boolean)->Unit) {
+fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:String?,openEq:()->Unit,style:PlayerStyle,openAppearance:()->Unit={},miniBottomPadding:Dp=0.dp,presence:(Boolean)->Unit) {
     var revision by remember(p) { mutableIntStateOf(0) }
     DisposableEffect(p) {
         val listener=object:Player.Listener {
@@ -84,6 +86,19 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
         queue->queue=false
         else->expand(false)
     } }
+    if(style!=PlayerStyle.SATURN) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+            if(full) AlternativePlayer(style,p,item,playing,queue,revision,skip,expand,{ queue=!queue },
+                panel,{ if(it=="eq") { panel=""; openEq() } else if(it=="appearance") { panel=""; openAppearance() } else panel=it },local,remote,
+                Modifier.fillMaxSize().safeDrawingPadding())
+            else {
+                val bottomModifier=if(miniBottomPadding>0.dp) Modifier.padding(bottom=miniBottomPadding) else Modifier.navigationBarsPadding()
+                ThemedMiniPlayer(p,item,playing,p.isPlaying,skip,{ expand(true) },
+                    Modifier.align(Alignment.BottomCenter).then(bottomModifier))
+            }
+        }
+        return
+    }
     val fraction by animateFloatAsState(if(full) 1f else 0f,spring(.91f,390f),label="expand")
     val queueSize by animateFloatAsState(if(queue) 1f else 0f,spring(.92f,340f),label="queue")
     val f=fraction.coerceIn(0f,1f)
@@ -123,12 +138,6 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
                     SeekTrackButton(p,false,Modifier.align(Alignment.TopEnd).padding(end=92.dp),40.dp) { skip(false) }
                     SeekTrackButton(p,true,Modifier.align(Alignment.TopEnd),40.dp) { skip(true) }
                 }
-            }
-            if (full && f > .98f && style != PlayerStyle.SATURN) {
-                AlternativePlayer(style,p,item,playing,queue,revision,skip,expand,{ queue=!queue },
-                    panel,{ if(it=="eq") { panel=""; openEq() } else panel=it },local,remote,
-                    Modifier.fillMaxSize().padding(top=top,bottom=bottom))
-                return@Box
             }
             val artWidth=lerp(52.dp,fullWidth,f)
             val artHeight=lerp(52.dp,fullHeight,f)
@@ -190,7 +199,7 @@ internal fun QueueList(p:Player,index:Int,revision:Int,modifier:Modifier,save:()
             itemsIndexed(items) { i,song ->
                 val active=i==index
                 Row(Modifier.fillMaxWidth().height(52.dp)
-                    .background(if(from>=0 && i==target) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,RoundedCornerShape(14.dp)),
+                    .background(if((from>=0 && i==target) || active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,designTokens.shapes.medium),
                     verticalAlignment=Alignment.CenterVertically) {
                     Box(Modifier.size(40.dp).pointerInput(items) {
                         detectDragGestures(onDragStart={ from=i; distance=0f },

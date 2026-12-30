@@ -54,7 +54,7 @@ jobs:
           print("Unit tests:", sum(int(root.attrib["tests"]) for root in suites))
           PY
       - name: Store unsigned output for the disposable emulator
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/global-themes')
         uses: actions/upload-artifact@v6
         with:
           name: unsigned-emulator-input
@@ -66,9 +66,9 @@ jobs:
           if-no-files-found: error
   smoke:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/global-themes')
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:

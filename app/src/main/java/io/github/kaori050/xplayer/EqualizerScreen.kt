@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
+import io.github.kaori050.xplayer.ThemedSwitch as Switch
+import io.github.kaori050.xplayer.ThemedChip as FilterChip
+import io.github.kaori050.xplayer.ThemedDialog as AlertDialog
+import io.github.kaori050.xplayer.ThemedTextButton as TextButton
+import io.github.kaori050.xplayer.ThemedSlider as Slider
 import io.github.kaori050.xplayer.SaturnText as Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,7 +48,9 @@ private fun hz(n:Double)=if(n>=1000 && n%1000==0.0) "${n.toInt()/1000}k" else n.
 private fun Band.pass()=mode==Mode.HighPass || mode==Mode.LowPass
 
 @Composable
-fun EqualizerScreen(close:()->Unit) {
+fun EqualizerScreen(close:()->Unit,openAppearance:()->Unit={}) {
+    val tokens=designTokens
+    val hardware=tokens.equalizer==EqualizerStyle.DIGITAL || tokens.equalizer==EqualizerStyle.ANALOG
     val bus=AudioBus
     val tone by bus.tone.collectAsStateWithLifecycle()
     val currentTone by rememberUpdatedState(tone)
@@ -111,15 +118,16 @@ fun EqualizerScreen(close:()->Unit) {
             else { bus.set(value); editing=""; name=""; action=tr(R.string.ui_save_45); problem="" }
         }
     }
-    val animated=tone.bands.map { animateFloatAsState(it.gain.toFloat(),tween(160),label="band") }
+    val animated=tone.bands.map { animateFloatAsState(it.gain.toFloat(),tween(tokens.motion.duration),label="band") }
     val display=remember(tone,animated.map { it.value },rate) {
         Curve(tone.copy(bands=tone.bands.mapIndexed { i,b -> b.copy(gain=animated[i].value.toDouble().coerceIn(-12.0,12.0)) }),rate)
     }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
-        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=10.dp)) {
+        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal=tokens.spacing.edge,vertical=10.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Symbol(tr(R.string.ui_close_equalizer_82),"down",action=close)
-                Text(tr(R.string.ui_equalizer_47),Modifier.weight(1f),fontSize=21.sp,fontWeight=FontWeight.SemiBold)
+                Text(tr(R.string.ui_equalizer_47),Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall)
+                ThemedIconButton(openAppearance,Modifier.semantics { contentDescription=tr(R.string.ui_appearance_113) }) { Text("◐",style=MaterialTheme.typography.titleLarge) }
                 Switch(on,{ bus.set(tone,it) })
             }
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -143,17 +151,18 @@ fun EqualizerScreen(close:()->Unit) {
                 TextButton({ bus.set(Tone()); editing="" }) { Text(tr(R.string.ui_reset_85)) }
             }
             Text("${localLabel(device)}   ·   ${rate/1000.0} kHz   ·   %.1f dB".format(curve.trim),
-                fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                style=MaterialTheme.typography.labelMedium.copy(fontFamily=tokens.numericFont),color=MaterialTheme.colorScheme.onSurfaceVariant)
             Graph(display,selected,{ selected=it },::gain)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 tone.bands.forEachIndexed { i,b ->
                     val enabled=b.hz<rate*.499 && !b.pass()
                     val color=MaterialTheme.colorScheme.primary
                     val value=animated[i].value
-                    Column(Modifier.width(44.dp).clip(RoundedCornerShape(16.dp))
-                        .background(if(i==selected) color.copy(alpha=.07f) else Color.Transparent),
+                    Column(Modifier.width(if(hardware) 48.dp else 44.dp).padding(horizontal=2.dp).clip(tokens.shapes.small)
+                        .background(if(i==selected) tokens.colors.secondaryContainer else if(hardware) tokens.colors.surface else Color.Transparent)
+                        .then(if(hardware) Modifier.border(1.dp,tokens.colors.outlineVariant,tokens.shapes.small) else Modifier),
                         horizontalAlignment=Alignment.CenterHorizontally) {
-                        Text(if(enabled) "%.1f".format(b.gain) else "—",fontSize=11.sp)
+                        Text(if(enabled) "%.1f".format(b.gain) else "—",style=MaterialTheme.typography.labelSmall.copy(fontFamily=tokens.numericFont))
                         Canvas(Modifier.size(44.dp,158.dp).alpha(if(enabled) 1f else .42f).semantics {
                             contentDescription=hz(b.hz)+" Hz"
                             if(enabled) {
@@ -172,9 +181,22 @@ fun EqualizerScreen(close:()->Unit) {
                             val y=center.y-value/12*(center.y-pad)
                             drawLine(color.copy(alpha=.15f),Offset(center.x,pad),Offset(center.x,size.height-pad),3.dp.toPx(),StrokeCap.Round)
                             drawLine(color,center,Offset(center.x,y),3.dp.toPx(),StrokeCap.Round)
-                            drawCircle(color,7.dp.toPx(),Offset(center.x,y))
+                            when(tokens.equalizer) {
+                                EqualizerStyle.ANALOG,EqualizerStyle.DIGITAL -> {
+                                    for(tick in -12..12 step 3) {
+                                        val ty=center.y-tick/12f*(center.y-pad)
+                                        drawLine(color.copy(alpha=.35f),Offset(3.dp.toPx(),ty),Offset(if(tick%6==0) 10.dp.toPx() else 6.dp.toPx(),ty),1.dp.toPx())
+                                    }
+                                    val knob=Size(21.dp.toPx(),if(tokens.equalizer==EqualizerStyle.ANALOG) 15.dp.toPx() else 10.dp.toPx())
+                                    drawRoundRect(tokens.colors.surfaceContainerHighest,Offset(center.x-knob.width/2,y-knob.height/2),knob,CornerRadius(2.dp.toPx()))
+                                    drawRoundRect(color,Offset(center.x-knob.width/2,y-knob.height/2),knob,CornerRadius(2.dp.toPx()),style=Stroke(1.dp.toPx()))
+                                    drawLine(color,Offset(center.x-knob.width*.36f,y),Offset(center.x+knob.width*.36f,y),2.dp.toPx())
+                                }
+                                EqualizerStyle.EXPRESSIVE -> drawRoundRect(color,Offset(center.x-8.dp.toPx(),y-11.dp.toPx()),Size(16.dp.toPx(),22.dp.toPx()),CornerRadius(8.dp.toPx()))
+                                else -> drawCircle(color,7.dp.toPx(),Offset(center.x,y))
+                            }
                         }
-                        Text(hz(b.hz),fontSize=11.sp,modifier=Modifier.clickable { selected=i }.padding(vertical=5.dp))
+                        Text(hz(b.hz),style=MaterialTheme.typography.labelSmall.copy(fontFamily=tokens.numericFont),modifier=Modifier.clickable { selected=i }.padding(vertical=5.dp))
                     }
                 }
             }
@@ -263,8 +285,9 @@ private fun Adjust(label:String,n:Double,low:Double,high:Double,step:Double,set:
 
 @Composable
 private fun Graph(curve:Curve,selected:Int,select:(Int)->Unit,gain:(Int,Double)->Unit) {
+    val tokens=designTokens
     val ink=MaterialTheme.colorScheme.primary
-    val surface=MaterialTheme.colorScheme.background
+    val surface=MaterialTheme.colorScheme.surface
     val bands=curve.tone.bands
     val hz=bands.map { it.hz }
     val points=remember(curve) { List(181) { i ->
@@ -273,7 +296,9 @@ private fun Graph(curve:Curve,selected:Int,select:(Int)->Unit,gain:(Int,Double)-
     } }
     fun x(freq:Double)=log10(freq/20).toFloat()/3
     fun nearest(f:Float)=hz.indices.minBy { abs(f-x(hz[it])) }
-    Canvas(Modifier.fillMaxWidth().height(186.dp).padding(horizontal=10.dp,vertical=12.dp)
+    Canvas(Modifier.fillMaxWidth().height(186.dp).clip(tokens.shapes.medium).background(surface)
+        .then(if(tokens.border) Modifier.border(1.dp,tokens.colors.outline,tokens.shapes.medium) else Modifier)
+        .padding(horizontal=10.dp,vertical=12.dp)
         .pointerInput(hz) {
             detectTapGestures(onTap={ select(nearest(it.x/size.width)) },onDoubleTap={ gain(nearest(it.x/size.width),0.0) })
         }.pointerInput(hz,curve.rate) {
@@ -286,6 +311,12 @@ private fun Graph(curve:Curve,selected:Int,select:(Int)->Unit,gain:(Int,Double)-
         for(db in -12..12 step 6) {
             val y=center.y-db*size.height/30
             drawLine(ink.copy(alpha=if(db==0) .28f else .1f),Offset(0f,y),Offset(size.width,y))
+        }
+        if(tokens.equalizer==EqualizerStyle.DIGITAL || tokens.equalizer==EqualizerStyle.ANALOG) {
+            for(freq in listOf(20.0,50.0,100.0,200.0,500.0,1000.0,2000.0,5000.0,10000.0,20000.0)) {
+                val px=x(freq)*size.width
+                drawLine(ink.copy(alpha=.13f),Offset(px,0f),Offset(px,size.height))
+            }
         }
         val path=Path()
         points.forEachIndexed { i,db ->

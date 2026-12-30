@@ -256,12 +256,23 @@ def playback():
         tap("Оформление")
         tap(style)
         tap("Закрыть")
+        slug=style.lower().replace(" ","-")
+        tap("Треки")
+        screenshot("theme-"+slug+"-home")
+        tap("Альбомы")
+        screenshot("theme-"+slug+"-library")
         expand()
         if style != "Saturn":
             expect(style)
-        screenshot("style-"+style.lower().replace(" ","-"))
-        assert "state=3" in shell("dumpsys","media_session"), "Playback stopped on style switch"
+        screenshot("theme-"+slug+"-now-playing")
+        assert "state=3" in shell("dumpsys","media_session"), "Playback stopped on theme switch"
+        tap("Меню")
+        tap("Эквалайзер")
+        expect("Bass Boost")
+        screenshot("theme-"+slug+"-equalizer")
+        tap("Закрыть эквалайзер")
         tap("Свернуть")
+    print("PASS: four real Android screenshots per global theme; playback and EQ preset survived")
     print("PASS: six player styles switched with playback active")
 
 if __name__=="__main__" and "upgrade" in __import__("sys").argv:
