@@ -208,8 +208,8 @@ internal fun StreamingAccounts(close:()->Unit) {
             Text(provider.redirect)
             Text(if(provider==Provider.SPOTIFY) tr(R.string.ui_account_access_only_spotify_full_track_playback__172)
                 else tr(R.string.ui_use_only_credentials_issued_to_you_account_acces_173))
-            OutlinedTextField(id,{ id=it },label={ Text("Client ID") },singleLine=true)
-            if(provider==Provider.SOUNDCLOUD) OutlinedTextField(secret,{ secret=it },label={ Text("Client secret") },
+            OutlinedTextField(id,{ id=it },label={ Text(tr(R.string.client_id)) },singleLine=true)
+            if(provider==Provider.SOUNDCLOUD) OutlinedTextField(secret,{ secret=it },label={ Text(tr(R.string.client_secret)) },
                 singleLine=true,visualTransformation=PasswordVisualTransformation())
             if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(message,Modifier.padding(vertical=8.dp))

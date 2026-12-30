@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <plurals name="track_count">
+    <item quantity="one">%d pista</item>
+    <item quantity="other">%d pistas</item>
+  </plurals>
+  <string name="parametric_band">EQ paramétrico · banda %1$d</string>
+  <string name="frequency_label">Frecuencia · %1$d Hz</string>
+  <string name="refresh_metadata">Actualiza las carpetas para completar los metadatos.</string>
+  <string name="client_id">ID de cliente</string>
+  <string name="client_secret">Secreto de cliente</string>
+</resources>

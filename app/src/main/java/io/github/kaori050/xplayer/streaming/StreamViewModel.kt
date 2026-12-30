@@ -87,7 +87,8 @@ class StreamViewModel(app: Application) : AndroidViewModel(app) {
                 launch {
                     val next = cursors[source]
                     try {
-                        val page = runInterruptible(Dispatchers.IO) { StreamCatalog.search(source, query, next) }
+                        val page = withTimeoutOrNull(30_000) { StreamHttp.run { StreamCatalog.search(source, query, next) } }
+                            ?: throw java.io.IOException("Search timed out")
                         ensureActive()
                         cursors.remove(source)
                         page.more?.let { cursors[source] = it }

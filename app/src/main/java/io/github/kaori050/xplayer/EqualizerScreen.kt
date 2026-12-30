@@ -212,14 +212,14 @@ fun EqualizerScreen(close:()->Unit) {
                 Toggle(tr(R.string.ui_loudness_104),tone.loud) { bus.set(tone.copy(loud=it)) }
                 Toggle(tr(R.string.ui_automatic_headroom_105),tone.safe) { bus.set(tone.copy(safe=it)) }
                 Text(tr(R.string.ui_peak_limiter_is_always_active_during_processing_106),fontSize=12.sp)
-                TextButton({ param=!param }) { Text("Parametric EQ · band ${selected+1}") }
+                TextButton({ param=!param }) { Text(tr(R.string.parametric_band,selected+1)) }
                 if(param) {
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         Mode.entries.forEach { mode ->
                             FilterChip(band.mode==mode,{ update(selected,band.copy(mode=mode)) },{ Text(mode.name) })
                         }
                     }
-                    Text("Frequency · ${band.hz.roundToInt()} Hz")
+                    Text(tr(R.string.frequency_label,band.hz.roundToInt()))
                     Slider(log10(band.hz/20).toFloat(),{
                         update(selected,band.copy(hz=(20*10.0.pow(it.toDouble())).roundToInt().coerceIn(20,20000).toDouble()))
                     },valueRange=0f..3f)

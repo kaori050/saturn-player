@@ -123,6 +123,10 @@ fun clock(time:Long):String=if(time<0) "—" else "%02d:%02d".format(time/60000,
 
 @Composable
 fun Progress(p:Player,item:MediaItem,mini:Boolean,modifier:Modifier) {
+    if(mini) {
+        LinearSeek(p,item,modifier,wavy=false,times=false,miniTime=true)
+        return
+    }
     var position by remember(item) { mutableLongStateOf(p.currentPosition) }
     var duration by remember(item) { mutableLongStateOf(p.duration) }
     var buffered by remember(item) { mutableLongStateOf(p.bufferedPosition) }
@@ -143,12 +147,7 @@ fun Progress(p:Player,item:MediaItem,mini:Boolean,modifier:Modifier) {
     val ink=MaterialTheme.colorScheme.primary
     val time=clock(preview?.let { (duration*it).toLong() } ?: position)+" / "+clock(duration)
     val haptic=LocalHapticFeedback.current
-    if(mini) {
-        Box(modifier) {
-            Text(time,fontSize=10.sp,lineHeight=12.sp,modifier=Modifier.padding(start=72.dp))
-            LinearSeek(p,item,Modifier.align(Alignment.BottomStart).fillMaxWidth().height(16.dp),false,false)
-        }
-    } else Column(modifier,horizontalAlignment=Alignment.CenterHorizontally) {
+    Column(modifier,horizontalAlignment=Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(1.70f).semantics {
             progressBarRangeInfo=ProgressBarRangeInfo(f,0f..1f)
             if(seekable) setProgress { p.seekTo((duration*it.coerceIn(0f,1f)).toLong()); true }

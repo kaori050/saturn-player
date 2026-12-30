@@ -40,6 +40,7 @@ fun MyMusic(
     val preferences=remember { context.getSharedPreferences("library-view",Context.MODE_PRIVATE) }
     var category by rememberSaveable { mutableStateOf(Category.FOLDERS) }
     var groupKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var browsingFolders by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var folderMenu by remember { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -53,6 +54,7 @@ fun MyMusic(
         if (uri != null) {
             albumId = null
             category=Category.FOLDERS
+            browsingFolders=false
             groupKey=null
             model.scan(uri)
         }
@@ -77,7 +79,7 @@ fun MyMusic(
                         DropdownMenuItem(text = { SingleLine(item.name) }, onClick = {
                             folderMenu = false
                             albumId = null
-                            category=Category.FOLDERS; query=""; groupKey=null
+                            category=Category.FOLDERS; browsingFolders=false; query=""; groupKey=null
                             model.select(item)
                         })
                     }
@@ -116,12 +118,12 @@ fun MyMusic(
         }
         LazyRow(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             items(Category.entries) { choice ->
-                FilterChip(category==choice,{ category=choice; groupKey=null; albumId=null; query="" },{ Text(choice.label) })
+                FilterChip(category==choice,{ category=choice; browsingFolders=choice==Category.FOLDERS; groupKey=null; albumId=null; query="" },{ Text(choice.label) })
             }
         }
         OutlinedTextField(query,{ query=it; groupKey=null },Modifier.fillMaxWidth(),singleLine=true,
             label={ Text(tr(R.string.ui_search_library_129)) })
-        if(category!=Category.FOLDERS || query.isNotBlank()) {
+        if(category!=Category.FOLDERS || browsingFolders || query.isNotBlank()) {
             IndexedLibrary(library,category,query,groupKey,{ groupKey=it },preferences,player,Modifier.weight(1f))
         } else {
         if (library.albums.isNotEmpty()) {
@@ -159,7 +161,7 @@ fun MyMusic(
     if (editing && state.ready) AlbumDialog(state, model.draftTracks, model::create, onClose = { id ->
         model.draftTracks.clear()
         editing = false
-        if (id != null) { category=Category.FOLDERS; query=""; albumId = id }
+        if (id != null) { category=Category.FOLDERS; browsingFolders=false; query=""; albumId = id }
     })
 }
 
@@ -276,6 +278,17 @@ private fun IndexedLibrary(library:MusicLibrary,category:Category,query:String,k
         }
         index.sorted(source,sort,desc)
     }
+    val sortedGroups=remember(groups,sort,desc) {
+        val comparator=when(sort) {
+            TrackSort.TITLE,TrackSort.ALBUM -> compareBy<Group> { it.name.lowercase() }
+            TrackSort.ARTIST -> compareBy<Group> { it.detail.lowercase() }
+            TrackSort.YEAR -> compareBy<Group> { it.tracks.minOfOrNull { t -> t.year } ?: 0 }
+            TrackSort.DURATION -> compareBy<Group> { it.tracks.sumOf { t -> t.durationMs } }
+            TrackSort.ADDED -> compareBy<Group> { it.tracks.maxOfOrNull { t -> t.added } ?: 0L }
+            TrackSort.NUMBER -> compareBy<Group> { it.tracks.minOfOrNull { t -> t.trackNumber } ?: 0 }
+        }.thenBy { it.name.lowercase() }
+        groups.sortedWith(if(desc) comparator.reversed() else comparator)
+    }
     val listing=selected==null && groups.isNotEmpty()
     BackHandler(key!=null) { select(null) }
     Column(modifier.fillMaxWidth()) {
@@ -299,7 +312,7 @@ private fun IndexedLibrary(library:MusicLibrary,category:Category,query:String,k
         }
         if(listing && grid && category==Category.ALBUMS && query.isBlank()) {
             LazyVerticalGrid(GridCells.Adaptive(130.dp),Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                items(if(desc) groups.reversed() else groups,key={ it.key }) { group ->
+                items(sortedGroups,key={ it.key }) { group ->
                     Column(Modifier.clickable { select(group.key) }.padding(6.dp)) {
                         Thumbnail(group.tracks.firstOrNull()?.uri.orEmpty(),112.dp)
                         SingleLine(group.name); SingleLine(group.detail)
@@ -307,10 +320,10 @@ private fun IndexedLibrary(library:MusicLibrary,category:Category,query:String,k
                 }
             }
         } else LazyColumn(Modifier.weight(1f)) {
-            if(listing) items(if(desc) groups.reversed() else groups,key={ it.key }) { group ->
+            if(listing) items(sortedGroups,key={ it.key }) { group ->
                 Row(Modifier.fillMaxWidth().clickable { select(group.key) }.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
                     Thumbnail(group.tracks.firstOrNull()?.uri.orEmpty())
-                    Column(Modifier.weight(1f)) { SingleLine(group.name); SingleLine(group.detail.ifBlank { "${group.tracks.size} tracks" }) }
+                    Column(Modifier.weight(1f)) { SingleLine(group.name); SingleLine(group.detail.ifBlank { io.github.kaori050.xplayer.Language.quantity(R.plurals.track_count,group.tracks.size) }) }
                     Text("${group.tracks.size}")
                 }
             }

@@ -53,10 +53,12 @@ private class StreamSource(
         val dispatcher = Handler(checkNotNull(Looper.myLooper())).asCoroutineDispatcher()
         pending = CoroutineScope(dispatcher).launch {
             try {
-                val link = runInterruptible(Dispatchers.IO) {
-                    val source = Catalog.valueOf(requireNotNull(uri.authority))
-                    StreamCatalog.resolve(source, requireNotNull(uri.getQueryParameter("page")))
-                }
+                val link = withTimeoutOrNull(30_000) {
+                    StreamHttp.run {
+                        val source = Catalog.valueOf(requireNotNull(uri.authority))
+                        StreamCatalog.resolve(source, requireNotNull(uri.getQueryParameter("page")))
+                    }
+                } ?: throw IOException("Stream resolution timed out")
                 ensureActive()
                 val direct = original.buildUpon().setUri(link.url)
                     .setMimeType(if (link.hls) MimeTypes.APPLICATION_M3U8 else MimeTypes.AUDIO_UNKNOWN)

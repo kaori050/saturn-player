@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <plurals name="track_count">
+    <item quantity="other">%d 曲</item>
+  </plurals>
+  <string name="parametric_band">パラメトリック EQ · バンド %1$d</string>
+  <string name="frequency_label">周波数 · %1$d Hz</string>
+  <string name="refresh_metadata">フォルダを更新してメタデータを補完してください。</string>
+  <string name="client_id">クライアント ID</string>
+  <string name="client_secret">クライアントシークレット</string>
+</resources>

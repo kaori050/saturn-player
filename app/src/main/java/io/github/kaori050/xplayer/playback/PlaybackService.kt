@@ -116,9 +116,21 @@ class PlaybackService : MediaSessionService() {
 
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 if (mediaItem?.mediaId != retried) retried = null
+                updateArtworkPriority()
+            }
+
+            override fun onPlaybackStateChanged(playbackState:Int) { updateArtworkPriority() }
+
+            private fun updateArtworkPriority() {
+                val current=player.currentMediaItem
+                io.github.kaori050.xplayer.ArtworkPriority.waiting.value=
+                    if(player.playbackState!=Player.STATE_READY && current?.mediaId?.startsWith("stream:")==true)
+                        current.mediaMetadata.artworkUri?.toString()?.takeIf { it.startsWith("https://") }
+                    else null
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                io.github.kaori050.xplayer.ArtworkPriority.waiting.value=null
                 val song = player.currentMediaItem
                 val http = generateSequence<Throwable>(error) { it.cause }
                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()
@@ -149,6 +161,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         session = null
+        io.github.kaori050.xplayer.ArtworkPriority.waiting.value=null
         artwork.close()
         files.close()
         super.onDestroy()

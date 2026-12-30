@@ -61,6 +61,7 @@ internal fun About(library:MusicLibrary,close:()->Unit) {
                 tr(R.string.ui_total_duration_152) to "%02d:%02d:%02d".format(seconds/3600,seconds/60%60,seconds%60),
                 tr(R.string.ui_total_size_153) to Formatter.formatFileSize(context,library.tracks.sumOf { it.bytes })
             ) }
+            if(library.tracks.any { it.bytes==0L || it.added==0L }) Text(tr(R.string.refresh_metadata),style=MaterialTheme.typography.bodySmall)
             values.forEach { (name,value) ->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(name); Text(value) }
             }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <plurals name="track_count">
+    <item quantity="one">%d трек</item>
+    <item quantity="few">%d треки</item>
+    <item quantity="many">%d треків</item>
+    <item quantity="other">%d треку</item>
+  </plurals>
+  <string name="parametric_band">Параметричний EQ · смуга %1$d</string>
+  <string name="frequency_label">Частота · %1$d Гц</string>
+  <string name="refresh_metadata">Оновіть папки, щоб заповнити метадані.</string>
+  <string name="client_id">ID клієнта</string>
+  <string name="client_secret">Секрет клієнта</string>
+</resources>

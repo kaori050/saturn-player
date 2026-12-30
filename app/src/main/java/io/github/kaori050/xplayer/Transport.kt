@@ -76,21 +76,23 @@ fun Symbol(label:String,kind:String,modifier:Modifier=Modifier,enabled:Boolean=t
 }
 
 @Composable
-fun Play(p:Player,playing:Boolean,diameter:Dp,raised:Boolean,modifier:Modifier=Modifier) {
+fun Play(p:Player,playing:Boolean,diameter:Dp,raised:Boolean,modifier:Modifier=Modifier,expressive:Boolean=false) {
     val source=remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if(pressed) .9f else 1f,label="press")
     val palette=MaterialTheme.colorScheme
     val toggle={
         if(playing) p.pause() else {
-            if(p.playbackState==Player.STATE_ENDED) p.seekToDefaultPosition(0)
+            if(p.playbackState==Player.STATE_ENDED) p.seekToDefaultPosition(p.currentMediaItemIndex)
             if(p.playbackState==Player.STATE_IDLE) p.prepare()
             p.play()
         }
     }
-    Box(modifier.size(diameter).scale(scale).shadow(if(raised) 15.dp else 0.dp,CircleShape)
-        .background(if(raised) palette.primary else Color.Transparent,CircleShape)
-        .clip(CircleShape).clickable(source,null,onClick=toggle)
+    val corner by animateDpAsState(if(expressive && playing) 22.dp else diameter/2,label="play shape")
+    val shape=if(expressive) RoundedCornerShape(corner) else CircleShape
+    Box(modifier.size(diameter).scale(scale).shadow(if(raised) 15.dp else 0.dp,shape)
+        .background(if(raised) palette.primary else Color.Transparent,shape)
+        .clip(shape).clickable(source,null,onClick=toggle)
         .semantics { contentDescription=if(playing) tr(R.string.ui_pause_38) else tr(R.string.ui_play_37) },contentAlignment=Alignment.Center) {
         val ink=if(raised) palette.onPrimary else palette.primary
         val t by animateFloatAsState(if(playing) 1f else 0f,label="pause morph")

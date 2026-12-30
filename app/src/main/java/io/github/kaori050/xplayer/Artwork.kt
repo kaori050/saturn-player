@@ -16,12 +16,25 @@ import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.Request
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.Response
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 
 // Don't expose a URI pointing at audio as an image to external controllers.
 internal fun localArtwork(uri: String): Uri = Uri.fromParts("saturnart", uri, null)
 
 private const val MB = 1024 * 1024
 internal val artwork = ArtworkLoader()
+
+// Only the active streaming track is deferred, not cached images or unrelated list rows.
+// MediaSession's bitmap request remains asynchronous and cannot block preparation.
+internal object ArtworkPriority {
+    val waiting = MutableStateFlow<String?>(null)
+}
 
 internal class ArtworkLoader(private val client: () -> okhttp3.OkHttpClient = { StreamHttp.client }) {
     private val pixels = object : LruCache<String, Bitmap>(16 * MB) {
@@ -37,17 +50,37 @@ internal class ArtworkLoader(private val client: () -> okhttp3.OkHttpClient = { 
         client().newBuilder().callTimeout(8, TimeUnit.SECONDS).build()
     }
 
-    private fun read(context: Context, source: String): ByteArray? {
+    private suspend fun read(context: Context, source: String): ByteArray? {
         val uri = Uri.parse(source)
         return when (uri.scheme) {
             "content" -> MediaMetadataRetriever().use {
                 it.setDataSource(context, uri)
                 it.embeddedPicture
             }
-            "https" -> http.newCall(Request.Builder().url(source).build()).execute().use {
-                if (!it.isSuccessful || it.body.contentLength() > 4L * MB) return null
-                val stream = it.body.source()
-                if (stream.request(4L * MB + 1)) null else stream.readByteArray()
+            "https" -> {
+                // Wait for audio preparation for an uncached current cover, bounded to
+                // the stream resolution deadline. A canceled composition cancels its HTTP call.
+                withTimeoutOrNull(26_000) { ArtworkPriority.waiting.first { it!=source } }
+                suspendCancellableCoroutine { continuation ->
+                    val call=http.newCall(Request.Builder().url(source).build())
+                    continuation.invokeOnCancellation { call.cancel() }
+                    call.enqueue(object: Callback {
+                        override fun onFailure(call:Call,e:IOException) {
+                            if(continuation.isActive) continuation.resume(null)
+                        }
+                        override fun onResponse(call:Call,response:Response) {
+                            val bytes=runCatching {
+                                response.use {
+                                    if(!it.isSuccessful || it.body.contentLength()>4L*MB) null
+                                    else it.body.source().let { stream ->
+                                        if(stream.request(4L*MB+1)) null else stream.readByteArray()
+                                    }
+                                }
+                            }.getOrNull()
+                            if(continuation.isActive) continuation.resume(bytes)
+                        }
+                    })
+                }
             }
             else -> null
         }

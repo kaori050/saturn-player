@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <plurals name="track_count">
+    <item quantity="other">%d 首曲目</item>
+  </plurals>
+  <string name="parametric_band">参数均衡器 · 频段 %1$d</string>
+  <string name="frequency_label">频率 · %1$d Hz</string>
+  <string name="refresh_metadata">刷新文件夹以补全元数据。</string>
+  <string name="client_id">客户端 ID</string>
+  <string name="client_secret">客户端密钥</string>
+</resources>

@@ -18,24 +18,53 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 internal object StreamHttp {
     @Volatile var quality=StreamQuality.BALANCED
     @Volatile var metered:()->Boolean={ true }
     private val operation=ThreadLocal<ResolverOperation>()
-    internal fun <T> bounded(block:()->T):T {
+    private val workers=Executors.newFixedThreadPool(3) { command ->
+        Thread(command,"Saturn stream resolver").apply { isDaemon=true }
+    }
+    internal suspend fun <T> run(block:()->T):T=suspendCancellableCoroutine { continuation ->
         val scope=ResolverOperation()
-        operation.set(scope)
+        val future=workers.submit {
+            operation.set(scope)
+            try {
+                if(!scope.cancelled.get()) {
+                    val result=runCatching(block)
+                    if(continuation.isActive) continuation.resumeWith(result)
+                }
+            } finally { operation.remove() }
+        }
+        continuation.invokeOnCancellation {
+            scope.cancelled.set(true)
+            scope.call.get()?.cancel()
+            future.cancel(true)
+        }
+    }
+    internal fun <T> bounded(block:()->T):T {
+        if(operation.get()!=null) return block()
+        operation.set(ResolverOperation())
         try { return block() } finally { operation.remove() }
     }
     internal fun register(call:okhttp3.Call) {
         operation.get()?.let { scope ->
             val left=scope.deadline-System.nanoTime()
-            if(left<=0) throw InterruptedIOException("Resolution deadline")
+            if(left<=0 || scope.cancelled.get()) throw InterruptedIOException("Resolution deadline")
             call.timeout().timeout(left.coerceAtMost(15_000_000_000L),TimeUnit.NANOSECONDS)
+            scope.call.set(call)
+            if(scope.cancelled.get()) call.cancel()
         }
     }
-    private class ResolverOperation(val deadline:Long=System.nanoTime()+25_000_000_000L)
+    private class ResolverOperation(val deadline:Long=System.nanoTime()+25_000_000_000L) {
+        val cancelled=AtomicBoolean(false)
+        val call=AtomicReference<okhttp3.Call?>(null)
+    }
 
     const val AGENT = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     val client by lazy {

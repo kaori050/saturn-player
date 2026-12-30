@@ -10,6 +10,10 @@ class SaturnApplication:Application() {
         super.onCreate()
         Language.init(this)
     }
+    override fun onConfigurationChanged(newConfig:Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Language.init(this)
+    }
 }
 
 internal object Language {
@@ -30,10 +34,11 @@ internal object Language {
         context.getSharedPreferences("appearance",Context.MODE_PRIVATE).edit().putString("language",tag).apply()
         init(context)
     }
-    fun text(id:Int)=localized?.getString(id) ?: ""
+    fun text(id:Int,vararg args:Any)=if(args.isEmpty()) localized?.getString(id).orEmpty() else localized?.getString(id,*args).orEmpty()
+    fun quantity(id:Int,count:Int)=localized?.resources?.getQuantityString(id,count,count) ?: count.toString()
 }
 
-internal fun tr(id:Int)=Language.text(id)
+internal fun tr(id:Int,vararg args:Any)=Language.text(id,*args)
 internal fun localLabel(value:String):String=when(value) {
     "My music" -> tr(R.string.ui_my_music_0).ifBlank { value }
     "Streaming" -> tr(R.string.ui_streaming_1).ifBlank { value }

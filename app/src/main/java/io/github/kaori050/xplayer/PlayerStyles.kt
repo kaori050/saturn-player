@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -82,7 +83,7 @@ internal fun AppearancePicker(theme:Int,style:PlayerStyle,onTheme:(Int)->Unit,on
 }
 
 @Composable
-internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:Boolean=false,times:Boolean=true) {
+internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:Boolean=false,times:Boolean=true,miniTime:Boolean=false) {
     var position by remember(item) { mutableLongStateOf(p.currentPosition) }
     var duration by remember(item) { mutableLongStateOf(p.duration) }
     var seekable by remember(item) { mutableStateOf(false) }
@@ -100,8 +101,9 @@ internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:
     val raw=if(duration>0) (position.toFloat()/duration).coerceIn(0f,1f) else 0f
     val progress by animateFloatAsState(preview ?: raw,tween(if(preview==null) 190 else 0),label="progress")
     val phase=remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(wavy,moving) {
-        if(wavy && moving) {
+    val animations=remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
+    LaunchedEffect(wavy,moving,animations) {
+        if(wavy && moving && animations) {
             var last=withFrameNanos { it }
             while(isActive) withFrameNanos { now ->
                 phase.floatValue=(phase.floatValue+(now-last).coerceAtMost(50_000_000)/1e9f*3f)%(2*PI.toFloat())
@@ -111,7 +113,9 @@ internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:
     }
     val ink=MaterialTheme.colorScheme.primary
     Column(modifier) {
-        Canvas(Modifier.fillMaxWidth().height(if(times) 40.dp else 16.dp).semantics {
+        if(miniTime) Text(clock(preview?.let { (duration*it).toLong() } ?: position)+" / "+clock(duration),
+            fontSize=10.sp,lineHeight=12.sp,modifier=Modifier.padding(start=72.dp))
+        Canvas(Modifier.fillMaxWidth().height(if(times) 40.dp else 14.dp).semantics {
             progressBarRangeInfo=ProgressBarRangeInfo(progress,0f..1f)
             if(seekable) setProgress { p.seekTo((it.coerceIn(0f,1f)*duration).toLong()); true }
         }.pointerInput(item,seekable,duration) {
@@ -221,7 +225,7 @@ internal fun AlternativePlayer(style:PlayerStyle,p:Player,item:MediaItem,playing
                 horizontalArrangement=Arrangement.SpaceBetween) {
                 Symbol(tr(R.string.ui_shuffle_41),"shuffle",Modifier.background(if(p.shuffleModeEnabled) base.secondaryContainer else Color.Transparent,CircleShape)) { p.shuffleModeEnabled=!p.shuffleModeEnabled }
                 SeekTrackButton(p,false) { skip(false) }
-                Play(p,playing,if(style==PlayerStyle.MATERIAL) 76.dp else 66.dp,true)
+                Play(p,playing,if(style==PlayerStyle.MATERIAL) 76.dp else 66.dp,true,expressive=style==PlayerStyle.MATERIAL)
                 SeekTrackButton(p,true) { skip(true) }
                 IconButton({ p.repeatMode=(p.repeatMode+1)%3 }) {
                     Text(if(p.repeatMode==Player.REPEAT_MODE_ONE) "↻¹" else "↻",fontSize=25.sp,
@@ -230,7 +234,12 @@ internal fun AlternativePlayer(style:PlayerStyle,p:Player,item:MediaItem,playing
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                 TextButton({ show("eq") }) { Text("EQ") }
-                TextButton({ runCatching { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } }) { Text(tr(R.string.ui_audio_devices_136)) }
+                TextButton({
+                    val shown=if(android.os.Build.VERSION.SDK_INT>=34)
+                        runCatching { android.media.MediaRouter2.getInstance(ctx).showSystemOutputSwitcher() }.getOrDefault(false)
+                    else false
+                    if(!shown) runCatching { ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                }) { Text(tr(R.string.ui_audio_devices_136)) }
                 Symbol(tr(R.string.ui_queue_42),"queue",action=toggleQueue)
             }
         }
@@ -251,7 +260,8 @@ private fun RecordArtwork(style:PlayerStyle,item:MediaItem,p:Player,modifier:Mod
         }
     }
     val speed by animateFloatAsState(if(active && rotates) 33f else 0f,tween(350),label="record speed")
-    val spin=active || speed>.05f
+    val animations=remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
+    val spin=animations && (active || speed>.05f)
     LaunchedEffect(rotates,spin) {
         if(!rotates || !spin) return@LaunchedEffect
         var last=withFrameNanos { it }
