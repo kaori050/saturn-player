@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: android-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-checks
   cancel-in-progress: ${{ github.ref == 'refs/heads/global-themes' }}
 jobs:
   verify:
