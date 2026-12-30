@@ -41,6 +41,8 @@ internal data class DesignTokens(
     val mechanical get()=icons==IconStyle.MECHANICAL
 }
 internal val LocalDesign=compositionLocalOf { design(PlayerStyle.SATURN,false) }
+/** Full-screen dialogs can hide the player while its MediaSession continues. */
+internal val LocalPlaybackMotionVisible=compositionLocalOf { true }
 internal val designTokens:DesignTokens @Composable get()=LocalDesign.current
 private data class Palette(val background:Long,val surface:Long,val panel:Long,val accent:Long,val muted:Long)
 private fun palette(style:PlayerStyle,dark:Boolean):Palette=when(style) {

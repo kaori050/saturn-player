@@ -151,8 +151,10 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                controller?.let { PlayerOverlay(it,model,streaming,playerError,{ equalizer=true },style,
-                    openAppearance={ appearance=true },miniBottomPadding=if(tokens.navigation==NavigationStyle.MATERIAL) navHeight else 0.dp) { present -> hasTrack=present } }
+                CompositionLocalProvider(LocalPlaybackMotionVisible provides !equalizer) {
+                    controller?.let { PlayerOverlay(it,model,streaming,playerError,{ equalizer=true },style,
+                        openAppearance={ appearance=true },miniBottomPadding=if(tokens.navigation==NavigationStyle.MATERIAL) navHeight else 0.dp) { present -> hasTrack=present } }
+                }
                 if(equalizer) androidx.compose.ui.window.Dialog({ equalizer=false },
                     androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
                     EqualizerScreen(close={ equalizer=false },openAppearance={ appearance=true })

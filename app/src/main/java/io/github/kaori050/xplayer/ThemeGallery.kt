@@ -33,7 +33,7 @@ internal fun AppearancePicker(theme:Int,style:PlayerStyle,onTheme:(Int)->Unit,on
     val dark=designTokens.dark
     ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),
         shape=designTokens.shapes.extraLarge,containerColor=designTokens.colors.surface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp).verticalScroll(rememberScrollState()).padding(bottom=24.dp),
+        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(bottom=24.dp),
             verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 SaturnText(tr(R.string.theme_gallery),Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall)
@@ -44,27 +44,30 @@ internal fun AppearancePicker(theme:Int,style:PlayerStyle,onTheme:(Int)->Unit,on
                     FilterChip(theme==i,{ onTheme(i) },{ SaturnText(name) },modifier=Modifier.weight(1f))
                 }
             }
-            PlayerStyle.entries.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { option ->
-                        val active=option==style
-                        val defaults=remember(option,dark) { design(option,dark) }
-                        val sample=if(active) designTokens else defaults
-                        Column(Modifier.weight(1f).clip(designTokens.shapes.medium)
-                            .selectable(selected=active,role=Role.RadioButton,onClick={ onStyle(option) }).semantics { contentDescription=option.label }
-                            .background(designTokens.colors.surfaceContainerHigh)
-                            .border(if(active) 2.dp else 1.dp,if(active) designTokens.colors.primary else designTokens.colors.outlineVariant,designTokens.shapes.medium)
-                            .padding(9.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                            ThemePreview(sample)
-                            Row(verticalAlignment=Alignment.CenterVertically) {
-                                SaturnText(option.label,Modifier.weight(1f),style=MaterialTheme.typography.titleSmall)
-                                if(active) SaturnText("✓",color=designTokens.colors.primary)
-                            }
-                            SaturnText(tr(option.descriptionId()),style=MaterialTheme.typography.bodySmall)
-                            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                                listOf(sample.colors.background,sample.colors.surface,sample.colors.secondaryContainer,sample.colors.primary,
-                                    sample.colors.onSurface).forEach { color ->
-                                    Box(Modifier.size(17.dp).clip(CircleShape).background(color).border(1.dp,designTokens.colors.outline,CircleShape))
+            Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()),
+                verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                PlayerStyle.entries.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { option ->
+                            val active=option==style
+                            val defaults=remember(option,dark) { design(option,dark) }
+                            val sample=if(active) designTokens else defaults
+                            Column(Modifier.weight(1f).clip(designTokens.shapes.medium)
+                                .selectable(selected=active,role=Role.RadioButton,onClick={ onStyle(option) }).semantics { contentDescription=option.label }
+                                .background(designTokens.colors.surfaceContainerHigh)
+                                .border(if(active) 2.dp else 1.dp,if(active) designTokens.colors.primary else designTokens.colors.outlineVariant,designTokens.shapes.medium)
+                                .padding(9.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                                ThemePreview(sample)
+                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                    SaturnText(option.label,Modifier.weight(1f),style=MaterialTheme.typography.titleSmall)
+                                    if(active) SaturnText("✓",color=designTokens.colors.primary)
+                                }
+                                SaturnText(tr(option.descriptionId()),style=MaterialTheme.typography.bodySmall)
+                                Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                                    listOf(sample.colors.background,sample.colors.surface,sample.colors.secondaryContainer,sample.colors.primary,
+                                        sample.colors.onSurface).forEach { color ->
+                                        Box(Modifier.size(17.dp).clip(CircleShape).background(color).border(1.dp,designTokens.colors.outline,CircleShape))
+                                    }
                                 }
                             }
                         }

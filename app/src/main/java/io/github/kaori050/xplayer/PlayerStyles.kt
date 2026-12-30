@@ -44,7 +44,9 @@ internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:
     var duration by remember(item) { mutableLongStateOf(p.duration) }
     var seekable by remember(item) { mutableStateOf(false) }
     var moving by remember(item) { mutableStateOf(false) }
-    LaunchedEffect(p,item) {
+    val visible=LocalPlaybackMotionVisible.current
+    LaunchedEffect(p,item,visible) {
+        if(!visible) return@LaunchedEffect
         while(isActive) {
             duration=p.duration.takeIf { it>0 } ?: item.mediaMetadata.durationMs ?: 0L
             position=p.currentPosition
@@ -58,8 +60,8 @@ internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:
     val progress by animateFloatAsState(preview ?: raw,tween(if(preview==null) designTokens.motion.duration else 0),label="progress")
     val phase=remember { mutableFloatStateOf(0f) }
     val animations=remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
-    LaunchedEffect(wavy,moving,animations) {
-        if(wavy && moving && animations) {
+    LaunchedEffect(wavy,moving,animations,visible) {
+        if(wavy && moving && animations && visible) {
             var last=withFrameNanos { it }
             while(isActive) withFrameNanos { now ->
                 phase.floatValue=(phase.floatValue+(now-last).coerceAtMost(50_000_000)/1e9f*3f)%(2*PI.toFloat())
@@ -189,8 +191,9 @@ private fun RecordArtwork(style:PlayerStyle,item:MediaItem,p:Player,modifier:Mod
     var active by remember { mutableStateOf(p.isPlaying) }
     var progress by remember(item) { mutableFloatStateOf(0f) }
     val rotates=style==PlayerStyle.CD || style==PlayerStyle.TURNTABLE || style==PlayerStyle.VINYL
-    LaunchedEffect(p,item,rotates) {
-        if(!rotates) return@LaunchedEffect
+    val visible=LocalPlaybackMotionVisible.current
+    LaunchedEffect(p,item,rotates,visible) {
+        if(!rotates || !visible) return@LaunchedEffect
         while(isActive) {
             active=p.isPlaying
             progress=if(p.duration>0) (p.currentPosition.toFloat()/p.duration).coerceIn(0f,1f) else 0f
@@ -199,7 +202,7 @@ private fun RecordArtwork(style:PlayerStyle,item:MediaItem,p:Player,modifier:Mod
     }
     val speed by animateFloatAsState(if(active && rotates) 33f else 0f,tween(designTokens.motion.duration),label="record speed")
     val animations=remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
-    val spin=animations && (active || speed>.05f)
+    val spin=visible && animations && (active || speed>.05f)
     LaunchedEffect(rotates,spin) {
         if(!rotates || !spin) return@LaunchedEffect
         var last=withFrameNanos { it }

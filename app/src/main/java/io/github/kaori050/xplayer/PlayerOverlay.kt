@@ -156,7 +156,7 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
                     Box {
                         Symbol(tr(R.string.ui_menu_35),"menu") { panel="menu" }
                         PlayerMenu(p,item,local,remote,panel) {
-                            if(it=="eq") { panel=""; openEq() } else panel=it
+                            if(it=="eq") { panel=""; openEq() } else if(it=="appearance") { panel=""; openAppearance() } else panel=it
                         }
                     }
                     Symbol(tr(R.string.ui_minimize_36),"down") { expand(false) }

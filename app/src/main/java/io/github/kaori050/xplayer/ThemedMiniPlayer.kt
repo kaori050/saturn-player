@@ -22,7 +22,7 @@ internal fun ThemedMiniPlayer(p:Player,item:MediaItem,playing:Boolean,actualPlay
     val rotates=t.miniPlayer==MiniPlayerStyle.DISC || t.miniPlayer==MiniPlayerStyle.ANALOG
     val animations=remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
     // Read actual playback state, not playWhenReady: buffering and pause stop the animation.
-    val spinning=rotates && animations && actualPlaying
+    val spinning=rotates && animations && actualPlaying && LocalPlaybackMotionVisible.current
     LaunchedEffect(spinning,item.mediaId) {
         if(spinning) {
             var last=withFrameNanos { it }

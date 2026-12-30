@@ -16,7 +16,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.ui.platform.LocalContext
 import io.github.kaori050.xplayer.*
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import android.content.Context
 import androidx.compose.material3.*
 import io.github.kaori050.xplayer.ThemedChip as FilterChip
@@ -128,7 +129,7 @@ fun MyMusic(
         }
         ThemedSearchBar(query,{ query=it; groupKey=null },Modifier.fillMaxWidth(),hint=tr(R.string.ui_search_library_129))
         if(tokens.library==LibraryStyle.SLEEVE && category==Category.FOLDERS && !browsingFolders && query.isBlank() && albumId==null &&
-            LocalConfiguration.current.screenHeightDp>650 && library.tracks.isNotEmpty()) {
+            with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp()>650.dp } && library.tracks.isNotEmpty()) {
             val collection=remember(library) { LibraryIndex(library).albums.take(10) }
             if(collection.isNotEmpty()) {
                 Text(tr(R.string.ui_albums_114),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(top=6.dp))

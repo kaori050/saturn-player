@@ -130,7 +130,9 @@ fun Progress(p:Player,item:MediaItem,mini:Boolean,modifier:Modifier) {
     var buffered by remember(item) { mutableLongStateOf(p.bufferedPosition) }
     var seekable by remember(item) { mutableStateOf(p.isCurrentMediaItemSeekable) }
     var preview by remember(item) { mutableStateOf<Float?>(null) }
-    LaunchedEffect(p,item) {
+    val visible=LocalPlaybackMotionVisible.current
+    LaunchedEffect(p,item,visible) {
+        if(!visible) return@LaunchedEffect
         while(isActive) {
             duration=p.duration.takeIf { it>0 } ?: item.mediaMetadata.durationMs ?: -1
             position=p.currentPosition.coerceAtLeast(0)

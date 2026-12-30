@@ -34,6 +34,20 @@ def tap(*choices):
                 return
     raise RuntimeError(f"Missing {choices} in {[text for text, _ in nodes if text][:25]}")
 
+
+def choose_theme(style):
+    # The gallery is scrollable and its color mode/close controls stay visible.
+    width,height=map(int,re.findall(r"([0-9]+)x([0-9]+)",shell("wm","size"))[-1])
+    for attempt in range(4):
+        for text,bounds in screen():
+            if text.casefold()==style.casefold():
+                x1,y1,x2,y2=map(int,re.findall(r"\d+",bounds))
+                if y2-y1>=48:
+                    shell("input","tap",str((x1+x2)//2),str((y1+y2)//2))
+                    return
+        shell("input","swipe",str(width//2),str(int(height*.84)),str(width//2),str(int(height*.42)),"400")
+    raise RuntimeError("Theme not visible in gallery: "+style)
+
 def expect(text):
     if not any(text in label for label, _ in screen()):
         raise RuntimeError("Not visible: " + text)
@@ -254,7 +268,7 @@ def playback():
     tap("Свернуть")
     for style in ("Classic","Material 3","Compact Disc","Turntable","Vinyl Sleeve","Saturn"):
         tap("Оформление")
-        tap(style)
+        choose_theme(style)
         tap("Закрыть")
         slug=style.lower().replace(" ","-")
         tap("Треки")
@@ -276,14 +290,14 @@ def playback():
     expand()
     tap("Меню")
     tap("Оформление")
-    tap("Material 3")
+    choose_theme("Material 3")
     tap("Закрыть")
     expect("Material 3")
     tap("Меню")
     tap("Эквалайзер")
     expect("Bass Boost")
     tap("Оформление")
-    tap("Classic")
+    choose_theme("Classic")
     tap("Закрыть")
     expect("Bass Boost")
     tap("Закрыть эквалайзер")
@@ -297,7 +311,7 @@ def playback():
     expect("Classic")
     tap("Меню")
     tap("Оформление")
-    tap("Saturn")
+    choose_theme("Saturn")
     tap("Закрыть")
     tap("Свернуть")
     print("PASS: four real Android screenshots per global theme; playback, EQ preset, screen and persisted style survived")
