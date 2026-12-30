@@ -65,22 +65,25 @@ def russian():
         time.sleep(3)
     expect("Моя музыка")
 
-def playlists(version="0.4-beta"):
+def playlists(version="0.5-beta", prepare_upgrade=False):
     launch()
-    if version=="0.4-beta":
+    if version in ("0.4-beta", "0.5-beta"):
         russian()
     tap("Настройки")
     expect(version)
-    if version in ("0.2-beta","0.3-beta"):
+    if prepare_upgrade or version in ("0.2-beta","0.3-beta"):
         tap("Тема · Системная")
         tap("Тема · Светлая")
         expect("Тема · Тёмная")
-    if version=="0.4-beta":
+    if version in ("0.4-beta", "0.5-beta"):
         expect("Saturn Player")
         screenshot("settings")
+    if prepare_upgrade:
+        tap("Оформление · Saturn")
+        tap("Classic")
     tap("Закрыть")
     tap("Стримминг")
-    if version=="0.4-beta":
+    if version in ("0.4-beta", "0.5-beta"):
         screenshot("streaming")
     tap("+ Плейлист")
     tap("Название")
@@ -354,18 +357,19 @@ def global_themes():
     print("PASS: six player styles switched with playback active")
 
 if __name__=="__main__" and "upgrade" in __import__("sys").argv:
-    playlists("0.3-beta")
-    adb("install","-r","Saturn-Player-v0.4-beta.apk")
+    playlists("0.4-beta", prepare_upgrade=True)
+    adb("install","-r","Saturn-Player-v0.5-beta.apk")
     launch()
     russian()
     tap("Настройки")
     expect("Saturn Player")
-    expect("0.4-beta")
+    expect("0.5-beta")
     expect("Тема · Тёмная")
+    expect("Оформление · Classic")
     tap("Закрыть")
     tap("Стримминг")
     check_mix()
-    print("PASS: signed in-place upgrade from Beta 0.3 with OfflineMix and dark mode retained")
+    print("PASS: signed in-place upgrade from Beta 0.4 with OfflineMix, dark mode and Classic style retained")
     raise SystemExit(0)
 
 suite=__import__("sys").argv[1] if len(__import__("sys").argv)>1 else "full"

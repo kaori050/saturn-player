@@ -34,3 +34,7 @@ signing/
 **/google-services.json
 *.apk.idsig
 *.apk.sha256
+
+# Python-based smoke test cache
+__pycache__/
+*.pyc
