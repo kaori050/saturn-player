@@ -70,8 +70,8 @@ internal fun LinearSeek(p:Player,item:MediaItem,modifier:Modifier=Modifier,wavy:
     val ink=MaterialTheme.colorScheme.primary
     Column(modifier) {
         if(miniTime) Text(clock(preview?.let { (duration*it).toLong() } ?: position)+" / "+clock(duration),
-            style=MaterialTheme.typography.labelSmall.copy(fontFamily=designTokens.numericFont),modifier=Modifier.padding(start=if(designTokens.style==PlayerStyle.SATURN) 72.dp else 0.dp))
-        Canvas(Modifier.fillMaxWidth().height(if(times) 40.dp else 14.dp).semantics {
+            fontSize=10.sp,lineHeight=12.sp,style=MaterialTheme.typography.labelSmall.copy(fontFamily=designTokens.numericFont),modifier=Modifier.padding(start=if(designTokens.style==PlayerStyle.SATURN) 72.dp else 0.dp))
+        Canvas(Modifier.fillMaxWidth().height(if(times) 40.dp else if(designTokens.style==PlayerStyle.SATURN) 14.dp else 24.dp).semantics {
             progressBarRangeInfo=ProgressBarRangeInfo(progress,0f..1f)
             if(seekable) setProgress { p.seekTo((it.coerceIn(0f,1f)*duration).toLong()); true }
         }.pointerInput(item,seekable,duration) {

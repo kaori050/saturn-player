@@ -123,7 +123,7 @@ internal fun design(style:PlayerStyle,dark:Boolean,art:Color?=null):DesignTokens
         when(style) { PlayerStyle.CD->LibraryStyle.DISC; PlayerStyle.TURNTABLE->LibraryStyle.RECORD; PlayerStyle.VINYL->LibraryStyle.SLEEVE; PlayerStyle.MATERIAL->LibraryStyle.TILES; else->LibraryStyle.SIMPLE },
         when(style) { PlayerStyle.CD->EqualizerStyle.DIGITAL; PlayerStyle.TURNTABLE->EqualizerStyle.ANALOG; PlayerStyle.VINYL->EqualizerStyle.EDITORIAL; PlayerStyle.MATERIAL->EqualizerStyle.EXPRESSIVE; else->EqualizerStyle.CLEAN },
         radius.dp,numeric,style==PlayerStyle.CD || style==PlayerStyle.TURNTABLE || style==PlayerStyle.VINYL,
-        if(style==PlayerStyle.SATURN) 94.dp else if(style==PlayerStyle.CLASSIC) 100.dp else 114.dp)
+        if(style==PlayerStyle.SATURN) 94.dp else if(style==PlayerStyle.CLASSIC) 108.dp else 116.dp)
 }
 @Composable
 internal fun SaturnTheme(style:PlayerStyle,dark:Boolean,player:Player?,content:@Composable ()->Unit) {

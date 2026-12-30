@@ -212,7 +212,7 @@ internal fun ThemedSwitch(checked:Boolean,onCheckedChange:((Boolean)->Unit)?,mod
     val t=designTokens
     Switch(checked,onCheckedChange,modifier,enabled=enabled,
         thumbContent=if(t.mechanical) { { Canvas(Modifier.size(12.dp)) {
-            val ink=if(checked) t.colors.onPrimary else t.colors.onSurfaceVariant
+            val ink=if(checked) t.colors.primary else t.colors.surface
             drawLine(ink,Offset(size.width*.5f,size.height*.17f),Offset(size.width*.5f,size.height*.83f),1.5.dp.toPx(),StrokeCap.Round)
         } } } else null,
         colors=SwitchDefaults.colors(checkedThumbColor=t.colors.onPrimary,checkedTrackColor=t.colors.primary,

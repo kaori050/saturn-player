@@ -14,8 +14,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import kotlinx.coroutines.isActive
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ThemedMiniPlayer(p:Player,item:MediaItem,playing:Boolean,actualPlaying:Boolean,skip:(Boolean)->Unit,expand:()->Unit,modifier:Modifier=Modifier) {
+internal fun ThemedMiniPlayer(p:Player,item:MediaItem,playing:Boolean,actualPlaying:Boolean,skip:(Boolean)->Unit,expand:()->Unit,onFavorite:()->Unit,modifier:Modifier=Modifier) {
     val t=designTokens
     val rotation=remember { mutableFloatStateOf(0f) }
     val rotates=t.miniPlayer==MiniPlayerStyle.DISC || t.miniPlayer==MiniPlayerStyle.ANALOG
@@ -37,7 +38,7 @@ internal fun ThemedMiniPlayer(p:Player,item:MediaItem,playing:Boolean,actualPlay
         .then(if(t.border) Modifier.border(1.dp,t.colors.outline,t.shapes.large) else Modifier)
         .padding(horizontal=8.dp,vertical=5.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).clickable(onClick=expand).heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).combinedClickable(onClick=expand,onDoubleClick=onFavorite).heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically) {
                 ThemedArtwork(item.artSource,Modifier.size(if(t.style==PlayerStyle.CLASSIC) 36.dp else 46.dp),
                     rotation=if(rotates) rotation else null)
                 Column(Modifier.weight(1f).padding(start=8.dp)) {

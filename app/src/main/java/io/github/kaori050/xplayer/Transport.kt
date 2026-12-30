@@ -44,7 +44,7 @@ fun Symbol(label:String,kind:String,modifier:Modifier=Modifier,enabled:Boolean=t
     val ink=MaterialTheme.colorScheme.onSurface.copy(alpha=if(enabled) 1f else .3f)
     val stroke=when(tokens.icons) { IconStyle.THIN->1.5f; IconStyle.MECHANICAL->2.4f; IconStyle.SOLID->2f }
     IconButton(action,modifier.semantics { contentDescription=label },enabled=enabled) {
-        Crossfade(kind,label="transport") { glyph ->
+        Crossfade(kind,animationSpec=tween(tokens.motion.duration),label="transport") { glyph ->
             Canvas(Modifier.size(24.dp)) {
                 val u=size.width/24
                 fun pt(x:Int,y:Int)=Offset(x*u,y*u)

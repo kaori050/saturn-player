@@ -90,11 +90,12 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             if(full) AlternativePlayer(style,p,item,playing,queue,revision,skip,expand,{ queue=!queue },
                 panel,{ if(it=="eq") { panel=""; openEq() } else if(it=="appearance") { panel=""; openAppearance() } else panel=it },local,remote,
-                Modifier.fillMaxSize().safeDrawingPadding())
+                Modifier.fillMaxSize().safeDrawingPadding().swipes(true,expand,skip))
             else {
                 val bottomModifier=if(miniBottomPadding>0.dp) Modifier.padding(bottom=miniBottomPadding) else Modifier.navigationBarsPadding()
                 ThemedMiniPlayer(p,item,playing,p.isPlaying,skip,{ expand(true) },
-                    Modifier.align(Alignment.BottomCenter).then(bottomModifier))
+                    { favorite(item,local,remote,true); haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                    Modifier.align(Alignment.BottomCenter).then(bottomModifier).swipes(false,expand,skip))
             }
         }
         return

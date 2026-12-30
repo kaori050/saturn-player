@@ -316,6 +316,15 @@ private fun IndexedLibrary(library:MusicLibrary,category:Category,query:String,k
                 }
             }
         }
+        if(selected!=null && category==Category.ALBUMS && tokens.library!=LibraryStyle.SIMPLE) {
+            ThemedSurfaceRow(selected=true) {
+                ThemedArtwork(selected.tracks.firstOrNull()?.uri.orEmpty(),Modifier.size(64.dp),edgePx=320,album=true)
+                Column(Modifier.weight(1f).padding(start=tokens.spacing.gap)) {
+                    Text(selected.name,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    Text(selected.detail,style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis)
+                }
+            }
+        }
         if(tracks.isNotEmpty()) Row {
             TextButton({ player?.shuffleModeEnabled=false; player?.playList(tracks,0) },enabled=player!=null) { Text(tr(R.string.ui_play_all_16)) }
             TextButton({ player?.shuffleModeEnabled=true; player?.playList(tracks,tracks.indices.random()) },enabled=player!=null) { Text(tr(R.string.ui_shuffle_41)) }
