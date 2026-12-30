@@ -93,7 +93,10 @@ internal fun BoxScope.Picture(source: String, edge: Int, fraction: Float = 0f) {
 @Composable
 fun Cover(item:MediaItem,fraction:Float,modifier:Modifier) {
     val shape=Sleeve(fraction)
-    Box(modifier.shadow(18.dp*fraction,shape).clip(shape).background(Color(0xff242424)),
+    // The title inside the clipped sleeve can be omitted from the accessibility tree.
+    // Expose the full artwork's metadata at the artwork container as well.
+    val accessible=if(fraction>.95f) Modifier.semantics { contentDescription=item.titleText+" — "+item.subtitle } else Modifier
+    Box(modifier.then(accessible).shadow(18.dp*fraction,shape).clip(shape).background(Color(0xff242424)),
         contentAlignment = Alignment.Center) {
         Picture(item.artSource, if (fraction > .05f) 960 else 160, fraction)
         if (fraction > .45f) {

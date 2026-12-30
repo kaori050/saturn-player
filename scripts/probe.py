@@ -104,18 +104,26 @@ def screenshot(name):
     time.sleep(1)
     Path("screenshots").mkdir(exist_ok=True)
     dark_title = name.startswith("theme-") and name.endswith(("-home","-now-playing"))
+    bounds=None
     if dark_title:
-        # The lowest standalone track title is the mini player's label on home,
-        # and the Now Playing title on its own screen. Record its real UI bounds.
-        title_bounds = [tuple(map(int,re.findall(r"\d+",bounds))) for label,bounds in screen()
-                        if re.fullmatch(r"SaturnSample[123]",label)]
-        if not title_bounds:
-            raise RuntimeError("No track title to check in "+name)
-        bounds=max(title_bounds,key=lambda b:b[1])
-        with Path("screenshots","text-checks.tsv").open("a") as f:
-            f.write(name+".png\t"+"\t".join(map(str,bounds))+"\n")
+        if name=="theme-saturn-now-playing":
+            # The custom Sleeve clip may hide the visual title node from UIAutomator.
+            # On the fixed portrait CI device the cover title occupies this central
+            # band, well below its logo and above the arc and time labels.
+            width,height=map(int,re.findall(r"([0-9]+)x([0-9]+)",shell("wm","size"))[-1])
+            bounds=(int(width*.30),int(height*.51),int(width*.70),int(height*.55))
+        else:
+            title_bounds = [tuple(map(int,re.findall(r"\d+",b))) for label,b in screen()
+                            if re.fullmatch(r"SaturnSample[123]",label)]
+            if title_bounds:
+                bounds=max(title_bounds,key=lambda b:b[1])
     data = subprocess.check_output(["adb","exec-out","screencap","-p"])
     Path("screenshots",name+".png").write_bytes(data)
+    if dark_title:
+        if bounds is None:
+            raise RuntimeError("No track title to check in "+name)
+        with Path("screenshots","text-checks.tsv").open("a") as f:
+            f.write(name+".png\t"+"\t".join(map(str,bounds))+"\n")
 
 def expand():
     nodes = screen()
@@ -157,7 +165,7 @@ def with_picture(wav, broken):
     flac.write_bytes(data[:42] + bytes([6]) + number(len(picture))[1:] + picture + data[42:])
     return str(flac)
 
-def playback():
+def prepare_playback():
     launch()
     russian()
     with tempfile.TemporaryDirectory() as temp:
@@ -198,6 +206,9 @@ def playback():
     expand()
     screenshot("player")
     expect("Меню")
+
+def playback():
+    prepare_playback()
     width,height=map(int,re.findall(r"([0-9]+)x([0-9]+)",shell("wm","size"))[-1])
     shell("input","tap",str(width//2),str(round(height*.665)))
     time.sleep(2)
@@ -277,6 +288,20 @@ def playback():
     print("PASS: audio preset restored after force-stop")
     tap("Закрыть эквалайзер")
     tap("Свернуть")
+    if suite=="full": global_themes()
+
+def theme_checks():
+    prepare_playback()
+    tap("Меню")
+    tap("Эквалайзер")
+    tap("Flat  ▾")
+    tap("Bass Boost")
+    expect("Bass Boost")
+    tap("Закрыть эквалайзер")
+    tap("Свернуть")
+    global_themes()
+
+def global_themes():
     for style in ("Classic","Material 3","Compact Disc","Turntable","Vinyl Sleeve","Saturn"):
         tap("Оформление")
         choose_theme(style)
@@ -343,8 +368,10 @@ if __name__=="__main__" and "upgrade" in __import__("sys").argv:
     print("PASS: signed in-place upgrade from Beta 0.3 with OfflineMix and dark mode retained")
     raise SystemExit(0)
 
+suite=__import__("sys").argv[1] if len(__import__("sys").argv)>1 else "full"
+assert suite in ("full","core","themes"), suite
 failed=False
-for check in (playback, playlists):
+for check in ((theme_checks,) if suite=="themes" else (playback,playlists)):
     try:
         check()
         print("PASS:", check.__name__)

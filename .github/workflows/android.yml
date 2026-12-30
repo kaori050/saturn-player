@@ -67,6 +67,10 @@ jobs:
   smoke:
     needs: verify
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/global-themes')
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, themes]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -82,12 +86,12 @@ jobs:
           name: unsigned-emulator-input
           path: app/build/outputs/apk
       - name: Boot Android 10 and check the release build
-        run: bash scripts/smoke.sh
+        run: bash scripts/smoke.sh "${{ matrix.suite }}"
 
       - name: Save emulator screenshots
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: player-screens
+          name: ${{ matrix.suite == 'themes' && 'player-screens' || 'player-core-screens' }}
           path: screenshots/*.png
           if-no-files-found: ignore

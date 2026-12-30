@@ -40,7 +40,7 @@ if [[ "${1:-}" == upgrade ]]; then
   exit 0
 fi
 # Run isolated network fixtures before installing the release build on this fresh AVD.
-if [[ -f app/build/outputs/apk/debug/app-debug.apk ]]; then
+if [[ "${1:-}" != themes && -f app/build/outputs/apk/debug/app-debug.apk ]]; then
   adb install app/build/outputs/apk/debug/app-debug.apk
   adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
   adb shell am instrument -w io.github.kaori050.xplayer.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/fixture.txt"
@@ -77,7 +77,7 @@ if ! command -v flac >/dev/null; then
   sudo apt-get install -y --no-install-recommends flac
 fi
 result=0
-python3 -u scripts/probe.py || result=$?
+python3 -u scripts/probe.py "${1:-full}" || result=$?
 
 # Small previews for reviewing the synthetic, offline emulator run in the CI log.
 if compgen -G 'screenshots/*.png' >/dev/null; then
