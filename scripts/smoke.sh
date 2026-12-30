@@ -77,7 +77,7 @@ if ! command -v flac >/dev/null; then
   sudo apt-get install -y --no-install-recommends flac
 fi
 result=0
-python3 scripts/probe.py || result=$?
+python3 -u scripts/probe.py || result=$?
 
 # Small previews for reviewing the synthetic, offline emulator run in the CI log.
 if compgen -G 'screenshots/*.png' >/dev/null; then
@@ -89,6 +89,23 @@ import javax.imageio.ImageIO;
 class Preview {
   public static void main(String[] args) throws Exception {
     boolean valid = true;
+    File checkFile = new File("screenshots/text-checks.tsv");
+    if (checkFile.isFile()) for (String line : java.nio.file.Files.readAllLines(checkFile.toPath())) {
+      String[] fields = line.split("\t");
+      BufferedImage source = ImageIO.read(new File("screenshots", fields[0]));
+      int x1 = Integer.parseInt(fields[1]), y1 = Integer.parseInt(fields[2]);
+      int x2 = Integer.parseInt(fields[3]), y2 = Integer.parseInt(fields[4]);
+      int white = 0;
+      for (int y = Math.max(0,y1); y < Math.min(source.getHeight(),y2); y++)
+        for (int x = Math.max(0,x1); x < Math.min(source.getWidth(),x2); x++) {
+          int pixel = source.getRGB(x,y);
+          if (((pixel >> 16) & 255) >= 225 && ((pixel >> 8) & 255) >= 225 && (pixel & 255) >= 225) white++;
+        }
+      if (white < 20) {
+        System.err.println("Dark-mode track label has no readable white text in " + fields[0]);
+        valid = false;
+      } else System.out.println("PASS: white track title in " + fields[0]);
+    }
     for (String file : args) {
       BufferedImage source = ImageIO.read(new File(file));
       int h = 300 * source.getHeight() / source.getWidth();
@@ -111,7 +128,7 @@ class Preview {
       ImageIO.write(preview, "jpg", out);
       System.out.println("Preview " + file + " " + Base64.getEncoder().encodeToString(out.toByteArray()));
     }
-    if (!valid) throw new AssertionError("Artwork pixels did not match test tracks");
+    if (!valid) throw new AssertionError("Artwork or title pixels did not match expectations");
     System.out.println("PASS: artwork pixel checks for emulator screenshots");
   }
 }

@@ -103,6 +103,17 @@ def check_mix():
 def screenshot(name):
     time.sleep(1)
     Path("screenshots").mkdir(exist_ok=True)
+    dark_title = name.startswith("theme-") and name.endswith(("-home","-now-playing"))
+    if dark_title:
+        # The lowest standalone track title is the mini player's label on home,
+        # and the Now Playing title on its own screen. Record its real UI bounds.
+        title_bounds = [tuple(map(int,re.findall(r"\d+",bounds))) for label,bounds in screen()
+                        if re.fullmatch(r"SaturnSample[123]",label)]
+        if not title_bounds:
+            raise RuntimeError("No track title to check in "+name)
+        bounds=max(title_bounds,key=lambda b:b[1])
+        with Path("screenshots","text-checks.tsv").open("a") as f:
+            f.write(name+".png\t"+"\t".join(map(str,bounds))+"\n")
     data = subprocess.check_output(["adb","exec-out","screencap","-p"])
     Path("screenshots",name+".png").write_bytes(data)
 

@@ -16,6 +16,8 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -108,9 +110,14 @@ internal fun ThemedAlbumCard(title:String,detail:String,source:String,grid:Boole
         Column(modifier.fillMaxWidth().padding(3.dp).clip(t.shapes.medium).clickable(onClick=onClick)
             .background(t.colors.surface).then(if(t.border) Modifier.border(1.dp,t.colors.outlineVariant,t.shapes.medium) else Modifier)
             .padding(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f),contentAlignment=Alignment.Center) {
-                val edge=maxWidth
-                ThemedArtwork(source,Modifier.size(edge),edgePx=320,album=true)
+            val windowHeight=with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+            BoxWithConstraints(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+                // Leave room for the album and artist labels on shorter displays, especially
+                // when the Material navigation bar and mini player are both present.
+                val limit=if(windowHeight<780.dp) {
+                    if(t.navigation==NavigationStyle.MATERIAL) 112.dp else 136.dp
+                } else 220.dp
+                ThemedArtwork(source,Modifier.size(minOf(maxWidth,limit)),edgePx=320,album=true)
             }
             SaturnText(title,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.titleMedium)
             SaturnText(detail,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall,color=t.colors.onSurfaceVariant)

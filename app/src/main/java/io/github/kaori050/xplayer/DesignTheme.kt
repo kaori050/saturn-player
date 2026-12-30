@@ -157,7 +157,12 @@ internal fun SaturnTheme(style:PlayerStyle,dark:Boolean,player:Player?,content:@
     }
     CompositionLocalProvider(LocalDesign provides tokens) {
         MaterialTheme(colorScheme=tokens.colors,shapes=tokens.shapes,typography=tokens.typography) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha=opacity.value }) { content() }
+            // MaterialTheme supplies palette tokens but does not set the root content color.
+            // Uncontained text (mini player, artwork controls, timers) must inherit onBackground,
+            // while Material surfaces and filled controls can override it with their on-color.
+            CompositionLocalProvider(LocalContentColor provides tokens.colors.onBackground) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha=opacity.value }) { content() }
+            }
         }
     }
 }
