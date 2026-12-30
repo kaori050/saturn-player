@@ -20,15 +20,32 @@ import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
 
 internal object StreamHttp {
+    @Volatile var quality=StreamQuality.BALANCED
+    @Volatile var metered:()->Boolean={ true }
+    private val operation=ThreadLocal<ResolverOperation>()
+    internal fun <T> bounded(block:()->T):T {
+        val scope=ResolverOperation()
+        operation.set(scope)
+        try { return block() } finally { operation.remove() }
+    }
+    internal fun register(call:okhttp3.Call) {
+        operation.get()?.let { scope ->
+            val left=scope.deadline-System.nanoTime()
+            if(left<=0) throw InterruptedIOException("Resolution deadline")
+            call.timeout().timeout(left.coerceAtMost(15_000_000_000L),TimeUnit.NANOSECONDS)
+        }
+    }
+    private class ResolverOperation(val deadline:Long=System.nanoTime()+25_000_000_000L)
+
     const val AGENT = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
     val client by lazy {
-        OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS).followSslRedirects(false).build()
+        OkHttpClient.Builder().connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS).followSslRedirects(false).build()
     }
 }
 
 private class ExtractorDownloader : Downloader() {
-    private val http = StreamHttp.client.newBuilder().callTimeout(25, TimeUnit.SECONDS).build()
+    private val http = StreamHttp.client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
 
     override fun execute(request: Request): Response {
         if (Thread.currentThread().isInterrupted) throw InterruptedIOException()
@@ -42,7 +59,7 @@ private class ExtractorDownloader : Downloader() {
         val method = request.httpMethod()
         val body = request.dataToSend()?.toRequestBody()
             ?: if (method in listOf("POST", "PUT", "PATCH")) ByteArray(0).toRequestBody() else null
-        http.newCall(builder.method(method, body).build()).execute().use { result ->
+        http.newCall(builder.method(method, body).build()).also(StreamHttp::register).execute().use { result ->
             if (result.code == 429) throw ReCaptchaException("Rate limited", request.url())
             return Response(result.code, result.message, result.headers.toMultimap(),
                 result.body.string(), result.request.url.toString())
@@ -60,7 +77,7 @@ internal object StreamCatalog {
         Catalog.SC -> ServiceList.SoundCloud
     }
 
-    fun search(source: Catalog, query: String, next: Page?): Results {
+    fun search(source: Catalog, query: String, next: Page?): Results = StreamHttp.bounded {
         val filter = when (source) {
             Catalog.YT -> YoutubeSearchQueryHandlerFactory.MUSIC_SONGS
             Catalog.SC -> SoundcloudSearchQueryHandlerFactory.TRACKS
@@ -75,10 +92,10 @@ internal object StreamCatalog {
             .map { Song(source, it.url, it.name, it.uploaderName.orEmpty(), it.duration,
                 it.thumbnails.filter { image -> image.url.startsWith("https://") }
                     .minByOrNull { image -> artworkScore(image.width) }?.url) }
-        return Results(songs, page.nextPage?.takeIf { Page.isValid(it) })
+        Results(songs, page.nextPage?.takeIf { Page.isValid(it) })
     }
 
-    fun resolve(source: Catalog, page: String): AudioLink {
+    fun resolve(source: Catalog, page: String): AudioLink = StreamHttp.bounded {
         val extractor = service(source).getStreamExtractor(page)
         extractor.fetchPage()
         val links = extractor.audioStreams.mapNotNull { audio ->
@@ -99,6 +116,6 @@ internal object StreamCatalog {
             val rate = audio.averageBitrate.takeIf { it > 0 } ?: (audio.bitrate / 1000)
             AudioLink(audio.content, encoding, rate, hls)
         }
-        return chooseAudio(links) ?: throw IOException("No supported audio stream")
+        chooseAudio(links,if(StreamHttp.quality==StreamQuality.AUTOMATIC && StreamHttp.metered()) StreamQuality.DATA_SAVER else StreamHttp.quality) ?: throw IOException("No supported audio stream")
     }
 }

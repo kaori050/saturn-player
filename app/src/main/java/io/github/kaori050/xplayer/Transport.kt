@@ -91,7 +91,7 @@ fun Play(p:Player,playing:Boolean,diameter:Dp,raised:Boolean,modifier:Modifier=M
     Box(modifier.size(diameter).scale(scale).shadow(if(raised) 15.dp else 0.dp,CircleShape)
         .background(if(raised) palette.primary else Color.Transparent,CircleShape)
         .clip(CircleShape).clickable(source,null,onClick=toggle)
-        .semantics { contentDescription=if(playing) "Пауза" else "Играть" },contentAlignment=Alignment.Center) {
+        .semantics { contentDescription=if(playing) tr(R.string.ui_pause_38) else tr(R.string.ui_play_37) },contentAlignment=Alignment.Center) {
         val ink=if(raised) palette.onPrimary else palette.primary
         val t by animateFloatAsState(if(playing) 1f else 0f,label="pause morph")
         Canvas(Modifier.size(diameter*.42f)) {
@@ -116,18 +116,67 @@ fun Transport(p:Player,playing:Boolean,shuffle:Boolean,q:Float,skip:(Boolean)->U
     val palette=MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal=10.dp).height(78.dp),
         horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-        Symbol("Перемешать","shuffle",Modifier.background(if(shuffle) palette.secondaryContainer else Color.Transparent,CircleShape)) {
+        Symbol(tr(R.string.ui_shuffle_41),"shuffle",Modifier.background(if(shuffle) palette.secondaryContainer else Color.Transparent,CircleShape)) {
             p.shuffleModeEnabled=!shuffle
         }
         Box(Modifier.weight(1f).widthIn(max=210.dp),contentAlignment=Alignment.Center) {
             Row(Modifier.widthIn(max=208.dp).fillMaxWidth().height(50.dp)
                 .background(palette.surface.copy(alpha=1-q),CircleShape).padding(horizontal=4.dp),
                 horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                Symbol("Предыдущий","prev",enabled=p.hasPreviousMediaItem() || p.isCurrentMediaItemSeekable) { skip(false) }
-                Symbol("Следующий","next",enabled=p.hasNextMediaItem()) { skip(true) }
+                SeekTrackButton(p,false) { skip(false) }
+                SeekTrackButton(p,true) { skip(true) }
             }
             Play(p,playing,(72-24*q).dp,true)
         }
-        Symbol("Очередь","queue",Modifier.alpha(1-.42f*q),action=queue)
+        Symbol(tr(R.string.ui_queue_42),"queue",Modifier.alpha(1-.42f*q),action=queue)
+    }
+}
+
+@Composable
+internal fun SeekTrackButton(p:Player,forward:Boolean,modifier:Modifier=Modifier,diameter:Dp=48.dp,skip:()->Unit) {
+    val label=if(forward) tr(R.string.ui_next_40) else tr(R.string.ui_previous_39)
+    val active=(if(forward) p.hasNextMediaItem() else p.hasPreviousMediaItem()) || p.isCurrentMediaItemSeekable
+    val currentSkip by rememberUpdatedState(skip)
+    val ink=MaterialTheme.colorScheme.onSurface.copy(alpha=if(active) 1f else .3f)
+    Box(modifier.size(diameter).clip(CircleShape).semantics {
+        contentDescription=label
+        if(active) onClick { currentSkip(); true }
+        else disabled()
+    }.pointerInput(p,forward,active) {
+        if(!active) return@pointerInput
+        val timeout=viewConfiguration.longPressTimeoutMillis
+        coroutineScope {
+            awaitEachGesture {
+                val down=awaitFirstDown(requireUnconsumed=false)
+                down.consume()
+                var held=false
+                val repeat=launch {
+                    delay(timeout)
+                    held=true
+                    while(isActive) {
+                        if(p.isCurrentMediaItemSeekable && p.duration>0) {
+                            p.seekTo((p.currentPosition+if(forward) 5000 else -5000).coerceIn(0L,p.duration))
+                        }
+                        delay(300)
+                    }
+                }
+                // AwaitPointerEventScope is restricted: cancel the repeating job on every exit.
+                try {
+                    val up=waitForUpOrCancellation()
+                    repeat.cancel()
+                    if(up!=null && !held) { up.consume(); currentSkip() }
+                } finally { repeat.cancel() }
+            }
+        }
+    },contentAlignment=Alignment.Center) {
+        Canvas(Modifier.size(24.dp)) {
+            val u=size.width/24f
+            for(x in if(forward) listOf(3,12) else listOf(21,12)) {
+                drawPath(Path().apply {
+                    moveTo(x*u,6*u); lineTo((x+if(forward) 9 else -9)*u,12*u)
+                    lineTo(x*u,18*u); close()
+                },ink)
+            }
+        }
     }
 }

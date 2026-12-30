@@ -59,6 +59,12 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        val prefs=getSharedPreferences("appearance",MODE_PRIVATE)
+        val qualities=io.github.kaori050.xplayer.streaming.StreamQuality.entries
+        val network=getSystemService(android.net.ConnectivityManager::class.java)
+        io.github.kaori050.xplayer.streaming.StreamHttp.quality=qualities.firstOrNull { it.name==prefs.getString("quality","BALANCED") }
+            ?: io.github.kaori050.xplayer.streaming.StreamQuality.BALANCED
+        io.github.kaori050.xplayer.streaming.StreamHttp.metered={ network.isActiveNetworkMetered }
         val notifications = androidx.media3.session.DefaultMediaNotificationProvider.Builder(this)
             .setChannelName(io.github.kaori050.xplayer.R.string.app_name)
             .build()

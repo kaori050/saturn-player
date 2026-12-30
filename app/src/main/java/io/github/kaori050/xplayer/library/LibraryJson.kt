@@ -14,7 +14,10 @@ internal object LibraryJson {
             root.getJSONArray("folders").objects { f ->
                 Folder(f.getString("uri"), f.getString("name"), f.getJSONArray("tracks").objects { t ->
                     Track(t.getString("uri"), t.getString("title"), t.getString("artist"),
-                        t.getString("file"), t.getLong("duration"))
+                        t.getString("file"), t.getLong("duration"),
+                        t.optString("album"), t.optString("albumArtist"), t.optString("genre"),
+                        t.optInt("year"), t.optInt("trackNumber"), t.optInt("disc"),
+                        t.optLong("bytes"), t.optString("format"), t.optLong("added"), t.optLong("modified"))
                 })
             },
             root.getJSONArray("albums").objects { a ->
@@ -33,6 +36,9 @@ internal object LibraryJson {
                 .put("tracks", JSONArray(f.tracks.map { t ->
                     JSONObject().put("uri", t.uri).put("title", t.title)
                         .put("artist", t.artist).put("file", t.filename).put("duration", t.durationMs)
+                        .put("album",t.album).put("albumArtist",t.albumArtist).put("genre",t.genre)
+                        .put("year",t.year).put("trackNumber",t.trackNumber).put("disc",t.disc)
+                        .put("bytes",t.bytes).put("format",t.format).put("added",t.added).put("modified",t.modified)
                 }))
         }))
         root.put("albums", JSONArray(library.albums.map { a ->

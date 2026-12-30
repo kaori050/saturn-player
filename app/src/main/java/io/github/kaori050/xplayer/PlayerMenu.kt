@@ -77,20 +77,20 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
     if(panel=="menu") {
         DropdownMenu(true,dismiss) {
             fun select(name:String)=show(name)
-            DropdownMenuItem({ Text("Эквалайзер") },{ select("eq") })
-            DropdownMenuItem({ Text(if(liked) "Убрать из избранного" else "В избранное") },{
+            DropdownMenuItem({ Text(tr(R.string.ui_equalizer_47)) },{ select("eq") })
+            DropdownMenuItem({ Text(if(liked) tr(R.string.ui_remove_from_favorites_49) else tr(R.string.ui_add_to_favorites_48)) },{
                 favorite(item,music,streams,false)
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 dismiss()
             },enabled=ready)
-            DropdownMenuItem({ Text("В плейлист") },{ select("add") },enabled=ready)
-            DropdownMenuItem({ Text("Повтор · "+listOf("выкл.","один","все")[p.repeatMode]) },{
+            DropdownMenuItem({ Text(tr(R.string.ui_add_to_playlist_50)) },{ select("add") },enabled=ready)
+            DropdownMenuItem({ Text(tr(R.string.ui_repeat_51)+listOf(tr(R.string.ui_off_52),tr(R.string.ui_one_53),tr(R.string.ui_all_54))[p.repeatMode]) },{
                 p.repeatMode=(p.repeatMode+1)%3
                 dismiss()
             })
-            DropdownMenuItem({ Text("О треке") },{ select("info") })
-            if(item.byline.isNotBlank()) DropdownMenuItem({ Text("К исполнителю") },{ select("artist") })
-            DropdownMenuItem({ Text("Поделиться") },{
+            DropdownMenuItem({ Text(tr(R.string.ui_track_info_55)) },{ select("info") })
+            if(item.byline.isNotBlank()) DropdownMenuItem({ Text(tr(R.string.ui_go_to_artist_56)) },{ select("artist") })
+            DropdownMenuItem({ Text(tr(R.string.ui_share_57)) },{
                 val send=Intent(Intent.ACTION_SEND)
                 if(song!=null) send.setType("text/plain").putExtra(Intent.EXTRA_TEXT,song.page)
                 else send.setType("audio/*").putExtra(Intent.EXTRA_STREAM,Uri.parse(item.mediaId))
@@ -98,7 +98,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                 runCatching { context.startActivity(Intent.createChooser(send,null)) }
                     .onFailure { show("shareError") }.onSuccess { dismiss() }
             })
-            DropdownMenuItem({ Text("Таймер сна"+if(until>0) " · "+android.text.format.DateFormat.format("HH:mm",until) else "") },{ select("sleep") })
+            DropdownMenuItem({ Text(tr(R.string.ui_sleep_timer_58)+if(until>0) " · "+android.text.format.DateFormat.format("HH:mm",until) else "") },{ select("sleep") })
         }
         return
     }
@@ -118,17 +118,17 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
         dismiss()
     }
     AlertDialog(dismiss,title={ Text(when(panel) {
-        "shareError"->"Не удалось открыть меню"
-        "sleep"->"Таймер сна"
-        "info"->"О треке"
+        "shareError"->tr(R.string.ui_cannot_open_menu_64)
+        "sleep"->tr(R.string.ui_sleep_timer_58)
+        "info"->tr(R.string.ui_track_info_55)
         "artist"->item.byline
-        else->if(panel=="save") "Сохранить очередь" else "В плейлист"
+        else->if(panel=="save") tr(R.string.ui_save_queue_63) else tr(R.string.ui_add_to_playlist_50)
     }) },text={
         Column(Modifier.verticalScroll(rememberScrollState())) {
             when(panel) {
                 "shareError"->Unit
                 "sleep"->listOf(10,20,30,45,60,90,0).forEach { min ->
-                    TextButton({ Sleep.schedule(min); dismiss() }) { Text(if(min==0) "Выключить" else "$min мин") }
+                    TextButton({ Sleep.schedule(min); dismiss() }) { Text(if(min==0) tr(R.string.ui_turn_off_59) else "$min min") }
                 }
                 "info"->Info(p,item,song)
                 "artist"->{
@@ -138,7 +138,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                                 .setDurationMs(it.durationMs.takeIf { ms -> ms>0 }).build()).build()
                     } else (remote.results+lib?.favorites.orEmpty()+lib?.mixes.orEmpty().flatMap { it.songs }+song)
                         .distinctBy { it.id }.filter { it.author==item.byline }.map { it.item() }
-                    if(song!=null) TextButton({ streams.search(item.byline,song.source); show("results") }) { Text("Найти в "+song.source.label) }
+                    if(song!=null) TextButton({ streams.search(item.byline,song.source); show("results") }) { Text(tr(R.string.ui_search_in_61)+song.source.label) }
                     artistTracks.forEachIndexed { i,t ->
                         TextButton({ p.setMediaItems(artistTracks,i,0); p.prepare(); p.play(); dismiss() }) { Thumbnail(t.artSource); Text(t.titleText) }
                     }
@@ -152,7 +152,7 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                     }
                 }
                 else->{
-                    OutlinedTextField(name,{ name=it.take(80) },label={ Text("Новая подборка") },singleLine=true)
+                    OutlinedTextField(name,{ name=it.take(80) },label={ Text(tr(R.string.ui_new_collection_62)) },singleLine=true)
                     if(song!=null) lib?.mixes?.forEach { m ->
                         TextButton({ save(m.id) },enabled=ready) { Text(m.name) }
                     } else local.library.albums.filter { it.folderUri==null }.forEach { a ->
@@ -161,8 +161,8 @@ fun PlayerMenu(p:Player,item:MediaItem,music:MusicViewModel,streams:StreamViewMo
                 }
             }
         }
-    },confirmButton={ if(saving) TextButton({ save(null) },enabled=ready && name.isNotBlank()) { Text("Создать") } },
-        dismissButton={ TextButton(dismiss) { Text("Закрыть") } })
+    },confirmButton={ if(saving) TextButton({ save(null) },enabled=ready && name.isNotBlank()) { Text(tr(R.string.ui_create_19)) } },
+        dismissButton={ TextButton(dismiss) { Text(tr(R.string.ui_close_3)) } })
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -174,7 +174,7 @@ private fun Info(p:Player,item:MediaItem,song:Song?) {
             buildString {
                 appendLine(item.titleText)
                 if(item.byline.isNotBlank()) appendLine(item.byline)
-                appendLine(song?.source?.label ?: "Локальный файл")
+                appendLine(song?.source?.label ?: tr(R.string.ui_local_file_60))
                 if(song==null) {
                     val uri=Uri.parse(item.mediaId)
                     val mmr=MediaMetadataRetriever()
@@ -182,9 +182,9 @@ private fun Info(p:Player,item:MediaItem,song:Song?) {
                         mmr.setDataSource(context,uri)
                         mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)?.let { appendLine(it) }
                         mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)?.let { appendLine(it) }
-                        mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull()?.let { appendLine("${it/1000} кбит/с") }
+                        mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toLongOrNull()?.let { appendLine("${it/1000} kbps") }
                         if(android.os.Build.VERSION.SDK_INT>=31) {
-                            mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE)?.let { appendLine("$it бит") }
+                            mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE)?.let { appendLine("$it bit") }
                         }
                         context.contentResolver.openAssetFileDescriptor(uri,"r")?.use {
                             if(it.length>=0) appendLine(android.text.format.Formatter.formatFileSize(context,it.length))
@@ -200,8 +200,8 @@ private fun Info(p:Player,item:MediaItem,song:Song?) {
         for(i in 0 until group.length) if(group.isTrackSelected(i)) {
             val format=group.getTrackFormat(i)
             (format.codecs ?: format.sampleMimeType)?.let { Text(it) }
-            if(format.sampleRate>0) Text("${format.sampleRate} Гц")
-            if(song!=null && format.bitrate>0) Text("${format.bitrate/1000} кбит/с")
+            if(format.sampleRate>0) Text("${format.sampleRate} Hz")
+            if(song!=null && format.bitrate>0) Text("${format.bitrate/1000} kbps")
         }
     }
 }

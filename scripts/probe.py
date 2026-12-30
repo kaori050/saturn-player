@@ -43,20 +43,30 @@ def launch():
     shell("am", "start", "-W", "-n", APP + "/.MainActivity")
     time.sleep(3)
 
-def playlists(version="0.3-beta"):
+def russian():
+    if any(t == "Settings" for t,_ in screen()):
+        tap("Settings")
+        tap("Language")
+        tap("Русский")
+        time.sleep(3)
+    expect("Моя музыка")
+
+def playlists(version="0.4-beta"):
     launch()
+    if version=="0.4-beta":
+        russian()
     tap("Настройки")
     expect(version)
-    if version == "0.2-beta":
+    if version in ("0.2-beta","0.3-beta"):
         tap("Тема · Системная")
         tap("Тема · Светлая")
         expect("Тема · Тёмная")
-    if version=="0.3-beta":
+    if version=="0.4-beta":
         expect("Saturn Player")
         screenshot("settings")
     tap("Закрыть")
     tap("Стримминг")
-    if version=="0.3-beta":
+    if version=="0.4-beta":
         screenshot("streaming")
     tap("+ Плейлист")
     tap("Название")
@@ -124,6 +134,7 @@ def with_picture(wav, broken):
 
 def playback():
     launch()
+    russian()
     with tempfile.TemporaryDirectory() as temp:
         for i in [1, 2, 3]:
             name = f"SaturnSample{i}.wav"
@@ -239,19 +250,33 @@ def playback():
     tap("Эквалайзер")
     expect("Bass Boost")
     print("PASS: audio preset restored after force-stop")
+    tap("Закрыть эквалайзер")
+    tap("Свернуть")
+    for style in ("Classic","Material 3","Compact Disc","Turntable","Vinyl Sleeve","Saturn"):
+        tap("Оформление")
+        tap(style)
+        tap("Закрыть")
+        expand()
+        if style != "Saturn":
+            expect(style)
+        screenshot("style-"+style.lower().replace(" ","-"))
+        assert "state=3" in shell("dumpsys","media_session"), "Playback stopped on style switch"
+        tap("Свернуть")
+    print("PASS: six player styles switched with playback active")
 
 if __name__=="__main__" and "upgrade" in __import__("sys").argv:
-    playlists("0.2-beta")
-    adb("install","-r","Saturn-Player-v0.3-beta.apk")
+    playlists("0.3-beta")
+    adb("install","-r","Saturn-Player-v0.4-beta.apk")
     launch()
+    russian()
     tap("Настройки")
     expect("Saturn Player")
-    expect("0.3-beta")
+    expect("0.4-beta")
     expect("Тема · Тёмная")
     tap("Закрыть")
     tap("Стримминг")
     check_mix()
-    print("PASS: signed in-place upgrade from Beta 0.2 with OfflineMix and dark mode retained")
+    print("PASS: signed in-place upgrade from Beta 0.3 with OfflineMix and dark mode retained")
     raise SystemExit(0)
 
 failed=False

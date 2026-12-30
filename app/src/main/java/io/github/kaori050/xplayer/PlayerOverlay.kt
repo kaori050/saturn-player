@@ -51,7 +51,7 @@ private fun Modifier.swipes(expanded:Boolean,open:(Boolean)->Unit,skip:(Boolean)
     }
 
 @Composable
-fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:String?,openEq:()->Unit,presence:(Boolean)->Unit) {
+fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:String?,openEq:()->Unit,style:PlayerStyle,presence:(Boolean)->Unit) {
     var revision by remember(p) { mutableIntStateOf(0) }
     DisposableEffect(p) {
         val listener=object:Player.Listener {
@@ -75,8 +75,7 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
     val haptic=LocalHapticFeedback.current
     val skip:(Boolean)->Unit=remember(p,haptic) { { next ->
         if(next && p.hasNextMediaItem()) p.seekToNextMediaItem()
-        else if(!next && p.hasPreviousMediaItem()) p.seekToPreviousMediaItem()
-        else if(!next && p.isCurrentMediaItemSeekable) p.seekTo(0)
+        else if(!next) p.seekToPrevious()
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     } }
     val expand:(Boolean)->Unit={ full=it; if(!it) queue=false }
@@ -112,17 +111,24 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
             .swipes(full,expand,skip).then(if(!full) Modifier.clickable { expand(true) }
                 else Modifier.pointerInput(Unit) { detectTapGestures {} })) {
             if(f<.6f) {
-                val showNext=width>=360.dp
+                val showNext=true
                 Box(Modifier.fillMaxWidth().height(76.dp).alpha(1-f/.6f)) {
-                    Crossfade(item,Modifier.padding(start=72.dp,top=8.dp,end=if(showNext) 104.dp else 55.dp),label="title") {
+                    Crossfade(item,Modifier.padding(start=72.dp,top=8.dp,end=138.dp),label="title") {
                         Column {
                             Text(it.titleText,fontSize=14.sp,lineHeight=19.sp,fontWeight=FontWeight.SemiBold,maxLines=1,overflow=TextOverflow.Ellipsis)
                             Text(it.subtitle,fontSize=12.sp,lineHeight=17.sp,color=palette.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
                         }
                     }
                     Progress(p,item,true,Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(27.dp))
-                    if(showNext) Symbol("Следующий","next",Modifier.align(Alignment.CenterEnd).padding(end=4.dp),p.hasNextMediaItem()) { skip(true) }
+                    SeekTrackButton(p,false,Modifier.align(Alignment.TopEnd).padding(end=92.dp),40.dp) { skip(false) }
+                    SeekTrackButton(p,true,Modifier.align(Alignment.TopEnd),40.dp) { skip(true) }
                 }
+            }
+            if (full && f > .98f && style != PlayerStyle.SATURN) {
+                AlternativePlayer(style,p,item,playing,queue,revision,skip,expand,{ queue=!queue },
+                    panel,{ if(it=="eq") { panel=""; openEq() } else panel=it },local,remote,
+                    Modifier.fillMaxSize().padding(top=top,bottom=bottom))
+                return@Box
             }
             val artWidth=lerp(52.dp,fullWidth,f)
             val artHeight=lerp(52.dp,fullHeight,f)
@@ -138,12 +144,12 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
                 val alpha=((f-.55f)/.45f).coerceIn(0f,1f)
                 Row(Modifier.fillMaxWidth().padding(top=top).alpha(alpha),horizontalArrangement=Arrangement.SpaceBetween) {
                     Box {
-                        Symbol("Меню","menu") { panel="menu" }
+                        Symbol(tr(R.string.ui_menu_35),"menu") { panel="menu" }
                         PlayerMenu(p,item,local,remote,panel) {
                             if(it=="eq") { panel=""; openEq() } else panel=it
                         }
                     }
-                    Symbol("Свернуть","down") { expand(false) }
+                    Symbol(tr(R.string.ui_minimize_36),"down") { expand(false) }
                 }
                 if(q<.95f) {
                     val arcWidth=fullWidth+if(small) 72.dp else 90.dp
@@ -162,15 +168,15 @@ fun PlayerOverlay(p:Player,local:MusicViewModel,remote:StreamViewModel,error:Str
             }
             if(f<=.98f) {
                 val d=lerp(48.dp,72.dp,f)
-                Play(p,playing,d,f>.35f,Modifier.offset(lerp(w-if(width>=360.dp) 100.dp else 54.dp,(w-d)/2,f),
-                    lerp(14.dp,base+3.dp,f)))
+                Play(p,playing,d,f>.35f,Modifier.offset(lerp(w-86.dp,(w-d)/2,f),
+                    lerp(0.dp,base+3.dp,f)))
             }
         }
     }
 }
 
 @Composable
-private fun QueueList(p:Player,index:Int,revision:Int,modifier:Modifier,save:()->Unit) {
+internal fun QueueList(p:Player,index:Int,revision:Int,modifier:Modifier,save:()->Unit) {
     val items=remember(p,revision) { List(p.mediaItemCount) { p.getMediaItemAt(it) } }
     val list=rememberLazyListState(index.coerceAtLeast(0))
     val height=with(LocalDensity.current) { 52.dp.toPx() }
@@ -202,16 +208,16 @@ private fun QueueList(p:Player,index:Int,revision:Int,modifier:Modifier,save:()-
                             fontWeight=if(active) FontWeight.Bold else FontWeight.Normal)
                         Text(clock(song.mediaMetadata.durationMs ?: -1),fontSize=12.sp)
                     }
-                    Symbol("Убрать","remove") { p.removeMediaItem(i) }
+                    Symbol(tr(R.string.ui_remove_46),"remove") { p.removeMediaItem(i) }
                 }
             }
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly) {
-            TextButton(save) { Text("Сохранить") }
-            TextButton({ confirm=true }) { Text("Очистить") }
+            TextButton(save) { Text(tr(R.string.ui_save_45)) }
+            TextButton({ confirm=true }) { Text(tr(R.string.ui_clear_44)) }
         }
     }
-    if(confirm) AlertDialog({ confirm=false },title={ Text("Очистить очередь?") },
-        confirmButton={ TextButton({ p.clearMediaItems(); confirm=false }) { Text("Очистить") } },
-        dismissButton={ TextButton({ confirm=false }) { Text("Отмена") } })
+    if(confirm) AlertDialog({ confirm=false },title={ Text(tr(R.string.ui_clear_queue_43)) },
+        confirmButton={ TextButton({ p.clearMediaItems(); confirm=false }) { Text(tr(R.string.ui_clear_44)) } },
+        dismissButton={ TextButton({ confirm=false }) { Text(tr(R.string.ui_cancel_20)) } })
 }

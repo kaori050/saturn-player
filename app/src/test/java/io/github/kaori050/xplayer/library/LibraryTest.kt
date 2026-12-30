@@ -40,6 +40,26 @@ class LibraryTest {
         check(restored.songs(live) == listOf(a))
     }
 
+    @Test fun metadataRoundTripAndLegacyDefaults() {
+        val oldJson="""{"version":1,"selected":"f","folders":[{"uri":"f","name":"Folder","tracks":[{"uri":"a","title":"A","artist":"X","file":"a.flac","duration":12}]}],"albums":[]}"""
+        val old=LibraryJson.decode(oldJson)
+        check(old.tracks.single().album=="")
+        val t=a.copy(album="A",albumArtist="Artist",genre="Jazz",year=2020,trackNumber=2,disc=1,bytes=999,format="FLAC",added=123,modified=124)
+        val newer=MusicLibrary(folders=listOf(f.copy(tracks=listOf(t))))
+        check(LibraryJson.decode(LibraryJson.encode(newer))==newer)
+    }
+
+    @Test fun albumIndexAndSorting() {
+        val first=a.copy(album="One",genre="Jazz",artist="Band",trackNumber=2)
+        val second=b.copy(album="One",genre="Jazz",artist="Band",trackNumber=1)
+        val index=LibraryIndex(MusicLibrary(folders=listOf(f.copy(tracks=listOf(first,second)))))
+        check(index.albums.single().tracks==listOf(second,first))
+        check(index.artists.single().tracks.size==2)
+        check(index.genres.single().name=="Jazz")
+        check(index.sorted(listOf(first,second),TrackSort.NUMBER,true)==listOf(first,second))
+        check(index.matches(first,"jazz"))
+    }
+
     @Test fun invalidData() {
         check(runCatching { LibraryJson.decode("{") }.isFailure)
         check(runCatching { LibraryJson.decode("""{"version":99,"folders":[],"albums":[],"selected":""}""") }.isFailure)

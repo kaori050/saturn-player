@@ -1,5 +1,8 @@
 package io.github.kaori050.xplayer.streaming
 
+import io.github.kaori050.xplayer.R
+import io.github.kaori050.xplayer.tr
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -44,9 +47,9 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
     BackHandler(section != "search" && !creating && adding == null) { section = "search" }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).imePadding()) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { FilterChip(section == "search", { section = "search" }, { Text("Поиск") }) }
-            item { FilterChip(section == "favorites", { section = "favorites" }, { Text("Избранное") }) }
-            item { TextButton({ creating = true }, enabled = library != null) { Text("+ Плейлист") } }
+            item { FilterChip(section == "search", { section = "search" }, { Text(tr(R.string.ui_search_65)) }) }
+            item { FilterChip(section == "favorites", { section = "favorites" }, { Text(tr(R.string.ui_favorites_34)) }) }
+            item { TextButton({ creating = true }, enabled = library != null) { Text(tr(R.string.ui_playlist_69)) } }
             items(library?.mixes.orEmpty(), key = { it.id }) { list ->
                 FilterChip(section == list.id, { section = list.id }, { Text(list.name) })
             }
@@ -56,31 +59,31 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
         }
         if (section == "search") {
             OutlinedTextField(query, { query = it.take(160) }, Modifier.fillMaxWidth(),
-                placeholder = { Text("Трек или исполнитель") }, singleLine = true,
-                trailingIcon = { TextButton({ submit() }, enabled = query.isNotBlank()) { Text("Найти") } },
+                placeholder = { Text(tr(R.string.ui_track_or_artist_74)) }, singleLine = true,
+                trailingIcon = { TextButton({ submit() }, enabled = query.isNotBlank()) { Text(tr(R.string.ui_search_66)) } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submit() }))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(listOf<Catalog?>(null) + Catalog.entries) { provider ->
-                    FilterChip(source == provider, { source = provider }, { Text(provider?.label ?: "Все") })
+                    FilterChip(source == provider, { source = provider }, { Text(provider?.label ?: tr(R.string.ui_all_67)) })
                 }
             }
             if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             state.notice?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(mix?.name ?: "Избранное", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(mix?.name ?: tr(R.string.ui_favorites_34), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 TextButton({ player?.startSongs(songs, 0) }, enabled = player != null && songs.isNotEmpty()) {
-                    Text("Слушать всё")
+                    Text(tr(R.string.ui_play_all_16))
                 }
             }
         }
         if (songs.isEmpty()) {
             val hint = when {
-                section != "search" -> "Добавьте треки из поиска с помощью ♥ или +"
+                section != "search" -> tr(R.string.ui_add_search_results_with_or_76)
                 state.loading || state.notice != null -> ""
-                state.searched -> "Треки не найдены"
-                else -> "Введите название и нажмите «Найти»"
+                state.searched -> tr(R.string.ui_no_tracks_found_78)
+                else -> tr(R.string.ui_enter_a_title_and_tap_search_75)
             }
             if (hint.isNotEmpty()) Text(hint, Modifier.padding(vertical = 18.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -107,16 +110,16 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
                         }
                         IconButton({ vm.edit { it.toggle(song) } }, enabled = library != null && !state.saving,
                             modifier = Modifier.semantics {
-                                contentDescription = if (liked) "Убрать из избранного" else "В избранное"
+                                contentDescription = if (liked) tr(R.string.ui_remove_from_favorites_49) else tr(R.string.ui_add_to_favorites_48)
                             }) { Text(if (liked) "♥" else "♡", fontSize = 23.sp) }
                         IconButton({ adding = song }, enabled = library != null && !state.saving,
-                            modifier = Modifier.semantics { contentDescription = "Изменить плейлисты" }) {
+                            modifier = Modifier.semantics { contentDescription = tr(R.string.ui_edit_playlists_72) }) {
                             Text(if (mix == null) "+" else "⋯", fontSize = 23.sp)
                         }
                     }
                 }
                 if (section == "search" && state.more) item {
-                    TextButton(vm::more, Modifier.fillMaxWidth()) { Text("Ещё результаты") }
+                    TextButton(vm::more, Modifier.fillMaxWidth()) { Text(tr(R.string.ui_more_results_77)) }
                 }
             }
         }
@@ -126,22 +129,22 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
     if (creating) {
         var name by remember { mutableStateOf("") }
         AlertDialog(onDismissRequest = { creating = false },
-            title = { Text("Новый плейлист") },
-            text = { OutlinedTextField(name, { name = it.take(64) }, singleLine = true, label = { Text("Название") }) },
+            title = { Text(tr(R.string.ui_new_playlist_71)) },
+            text = { OutlinedTextField(name, { name = it.take(64) }, singleLine = true, label = { Text(tr(R.string.ui_name_18)) }) },
             confirmButton = {
                 TextButton({
                     val title = name.trim()
                     vm.edit { it.create(title, song) }
                     creating = false
                     adding = null
-                }, enabled = name.isNotBlank() && !state.saving) { Text("Создать") }
+                }, enabled = name.isNotBlank() && !state.saving) { Text(tr(R.string.ui_create_19)) }
             },
-            dismissButton = { TextButton({ creating = false }) { Text("Отмена") } })
+            dismissButton = { TextButton({ creating = false }) { Text(tr(R.string.ui_cancel_20)) } })
     } else if (song != null && library != null) {
-        AlertDialog(onDismissRequest = { adding = null }, title = { Text("Плейлисты") },
+        AlertDialog(onDismissRequest = { adding = null }, title = { Text(tr(R.string.ui_playlists_70)) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                    item { TextButton({ creating = true }) { Text("+ Новый плейлист") } }
+                    item { TextButton({ creating = true }) { Text(tr(R.string.ui_new_playlist_68)) } }
                     items(library.mixes, key = { it.id }) { list ->
                         val included = list.songs.any { it.id == song.id }
                         Row(Modifier.fillMaxWidth().clickable(enabled = !state.saving) {
@@ -153,7 +156,7 @@ internal fun StreamingScreen(vm: StreamViewModel, state: StreamState, player: Pl
                     }
                 }
             },
-            confirmButton = { TextButton({ adding = null }) { Text("Готово") } })
+            confirmButton = { TextButton({ adding = null }) { Text(tr(R.string.ui_done_73)) } })
     }
 }
 

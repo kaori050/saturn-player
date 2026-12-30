@@ -1,6 +1,7 @@
 package io.github.kaori050.xplayer.streaming
 
 import org.json.JSONArray
+import io.github.kaori050.xplayer.localLabel
 import org.json.JSONObject
 import java.util.UUID
 
@@ -61,15 +62,25 @@ data class StreamLibrary(
 internal enum class Encoding { OPUS, M4A, MP3 }
 internal data class AudioLink(val url: String, val encoding: Encoding, val kbps: Int, val hls: Boolean)
 
-// Prefer 64 kb/s Opus or 96 kb/s AAC. Keep high-rate renditions as a last resort.
-internal fun chooseAudio(links: List<AudioLink>): AudioLink? = links
-    .filter { it.url.startsWith("https://") }
-    .minWithOrNull(compareBy<AudioLink>(
-        { it.kbps > 160 }, { it.encoding.ordinal },
-        { if (it.kbps <= 0) 1000 else kotlin.math.abs(it.kbps - if (it.encoding == Encoding.OPUS) 64 else 96) },
+enum class StreamQuality(private val rawLabel:String) {
+    DATA_SAVER("Data Saver"), BALANCED("Balanced"), HIGH("High Quality"), AUTOMATIC("Automatic");
+    val label:String get()=localLabel(rawLabel)
+}
+
+internal fun chooseAudio(links: List<AudioLink>, quality:StreamQuality=StreamQuality.BALANCED): AudioLink? {
+    val valid=links.filter { it.url.startsWith("https://") }
+    val effective=if(quality==StreamQuality.AUTOMATIC) StreamQuality.BALANCED else quality
+    return valid.minWithOrNull(compareBy<AudioLink>(
+        { when(effective) { StreamQuality.DATA_SAVER -> it.kbps>96; StreamQuality.HIGH -> false; else -> it.kbps>160 } },
+        { if(effective==StreamQuality.HIGH) 0 else it.encoding.ordinal },
+        { when(effective) {
+            StreamQuality.HIGH -> -it.kbps
+            StreamQuality.DATA_SAVER -> if(it.kbps<=0) 1000 else kotlin.math.abs(it.kbps-48)
+            else -> if(it.kbps<=0) 1000 else kotlin.math.abs(it.kbps-if(it.encoding==Encoding.OPUS) 64 else 96)
+        } },
         { it.hls }
     ))
-
+}
 // Prefer an image near 640px. A missing width is less useful than any measured image.
 internal fun artworkScore(width: Int): Int =
     if (width <= 0) Int.MAX_VALUE else kotlin.math.abs(width - 640)

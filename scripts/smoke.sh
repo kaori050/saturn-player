@@ -67,9 +67,9 @@ for attempt in 1 2; do
   adb shell uiautomator dump /sdcard/xx.xml
   adb exec-out cat /sdcard/xx.xml > "$RUNNER_TEMP/tree.xml"
   python3 -c 'import xml.etree.ElementTree as ET, sys; print([e.get("text") for e in ET.parse(sys.argv[1]).iter() if e.get("text")])' "$RUNNER_TEMP/tree.xml"
-  grep -q 'Моя музыка' "$RUNNER_TEMP/tree.xml"
-  grep -q 'Стримминг' "$RUNNER_TEMP/tree.xml"
-  grep -q 'Выбрать папку' "$RUNNER_TEMP/tree.xml"
+  grep -q 'My music' "$RUNNER_TEMP/tree.xml"
+  grep -q 'Streaming' "$RUNNER_TEMP/tree.xml"
+  grep -q 'Choose folder' "$RUNNER_TEMP/tree.xml"
 done
 
 if ! command -v flac >/dev/null; then

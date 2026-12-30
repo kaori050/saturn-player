@@ -49,6 +49,15 @@ class StreamTest {
         check(chooseAudio(listOf(mp3)) == mp3)
     }
 
+    @Test fun qualitySelection() {
+        val low=AudioLink("https://cdn/a",Encoding.OPUS,48,false)
+        val high=AudioLink("https://cdn/b",Encoding.M4A,256,false)
+        val medium=AudioLink("https://cdn/c",Encoding.OPUS,64,false)
+        check(chooseAudio(listOf(high,medium,low),StreamQuality.DATA_SAVER)==low)
+        check(chooseAudio(listOf(high,medium,low),StreamQuality.HIGH)==high)
+        check(chooseAudio(listOf(high,medium,low),StreamQuality.AUTOMATIC)==medium)
+    }
+
     @Test fun noInsecureUrl() {
         check(chooseAudio(emptyList()) == null)
         check(chooseAudio(listOf(AudioLink("http://cdn/a", Encoding.OPUS, 64, false))) == null)

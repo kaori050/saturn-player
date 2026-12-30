@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4-beta — Saturn Player
+
+- Add five optional Now Playing styles alongside Saturn, a persistent appearance picker and mini-player seek controls.
+- Index additional local metadata, add categories, search, sorting and library statistics.
+- Add audio quality options, request deadlines and optional OAuth account connections.
+- Introduce English as the default and eight additional selectable interface languages.
+- Preserve the original application ID, playlists, URI grants and signing identity.
+
 ## 0.3-beta — Saturn Player
 
 - Show embedded covers and online thumbnails in the library, favorites, playlists, queue, mini player and Now Playing.

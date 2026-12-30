@@ -1,5 +1,8 @@
 package io.github.kaori050.xplayer.library
 
+import io.github.kaori050.xplayer.R
+import io.github.kaori050.xplayer.tr
+
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.mutableStateListOf
@@ -46,22 +49,22 @@ class MusicViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun load() = update("Не удалось прочитать медиатеку", loading = true) { store.load() }
+    fun load() = update(tr(R.string.ui_cannot_read_library_29), loading = true) { store.load() }
 
-    fun scan(uri: Uri) = update("Не удалось открыть папку. Выберите её заново.") {
-        it.withFolder(scanner.scan(uri))
+    fun scan(uri: Uri) = update(tr(R.string.ui_cannot_open_folder_select_it_again_30)) {
+        it.withFolder(scanner.scan(uri,it.folders.find { f -> f.uri==uri.toString() }))
     }
 
-    fun select(folder: Folder) = update("Не удалось сохранить выбор") {
+    fun select(folder: Folder) = update(tr(R.string.ui_cannot_save_selection_31)) {
         it.copy(selected = folder.uri)
     }
 
-    fun create(album: Album) = update("Не удалось сохранить альбом") {
+    fun create(album: Album) = update(tr(R.string.ui_cannot_save_album_32)) {
         require(album.name.isNotBlank() && it.songs(album).isNotEmpty())
         it.copy(albums = it.albums + album)
     }
 
-    fun change(id:String, uris:List<String>, remove:Boolean=false) = update("Не удалось обновить подборку") { lib ->
+    fun change(id:String, uris:List<String>, remove:Boolean=false) = update(tr(R.string.ui_cannot_update_playlist_33)) { lib ->
         val old=lib.albums.find { it.id==id && it.folderUri==null }
             ?: Album("Избранное",null,emptyList(),id)
         val next=if(remove) old.trackUris-uris.toSet() else (old.trackUris+uris).distinct()

@@ -85,7 +85,7 @@ fun EqualizerScreen(close:()->Unit) {
             val data=tone.json().toString(2)
             problem=withContext(Dispatchers.IO) {
                 runCatching { checkNotNull(resolver.openOutputStream(uri,"wt")).bufferedWriter().use { it.write(data) } }
-                    .fold({ "Экспорт завершён" },{ "Не удалось записать файл" })
+                    .fold({ tr(R.string.ui_export_complete_88) },{ tr(R.string.ui_cannot_write_file_89) })
             }
         }
     }
@@ -107,8 +107,8 @@ fun EqualizerScreen(close:()->Unit) {
                     Tone.read(JSONObject(raw))
                 }.getOrNull()
             }
-            if(value==null) problem="Некорректный файл пресета"
-            else { bus.set(value); editing=""; name=""; action="Сохранить"; problem="" }
+            if(value==null) problem=tr(R.string.ui_invalid_preset_file_90)
+            else { bus.set(value); editing=""; name=""; action=tr(R.string.ui_save_45); problem="" }
         }
     }
     val animated=tone.bands.map { animateFloatAsState(it.gain.toFloat(),tween(160),label="band") }
@@ -118,15 +118,15 @@ fun EqualizerScreen(close:()->Unit) {
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=10.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Symbol("Закрыть эквалайзер","down",action=close)
-                Text("Эквалайзер",Modifier.weight(1f),fontSize=21.sp,fontWeight=FontWeight.SemiBold)
+                Symbol(tr(R.string.ui_close_equalizer_82),"down",action=close)
+                Text(tr(R.string.ui_equalizer_47),Modifier.weight(1f),fontSize=21.sp,fontWeight=FontWeight.SemiBold)
                 Switch(on,{ bus.set(tone,it) })
             }
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     TextButton({ menu=true }) {
                         Text((if(editing.isNotBlank()) editing+if(chosen==tone) "" else " *"
-                            else presets.entries.find { it.value==tone }?.key ?: "Вручную")+"  ▾",maxLines=1)
+                            else presets.entries.find { it.value==tone }?.key ?: tr(R.string.ui_custom_83))+"  ▾",maxLines=1)
                     }
                     DropdownMenu(menu,{ menu=false },Modifier.heightIn(max=340.dp)) {
                         (custom+presets).forEach { (key,value) ->
@@ -139,10 +139,10 @@ fun EqualizerScreen(close:()->Unit) {
                         }
                     }
                 }
-                TextButton({ bus.bypass(!compare) },enabled=on) { Text(if(compare) "A · Без EQ" else "B · EQ") }
-                TextButton({ bus.set(Tone()); editing="" }) { Text("Сброс") }
+                TextButton({ bus.bypass(!compare) },enabled=on) { Text(if(compare) tr(R.string.ui_a_no_eq_84) else "B · EQ") }
+                TextButton({ bus.set(Tone()); editing="" }) { Text(tr(R.string.ui_reset_85)) }
             }
-            Text("$device   ·   ${rate/1000.0} кГц   ·   запас %.1f дБ".format(curve.trim),
+            Text("${localLabel(device)}   ·   ${rate/1000.0} kHz   ·   %.1f dB".format(curve.trim),
                 fontSize=12.sp,color=MaterialTheme.colorScheme.onSurfaceVariant)
             Graph(display,selected,{ selected=it },::gain)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
@@ -155,7 +155,7 @@ fun EqualizerScreen(close:()->Unit) {
                         horizontalAlignment=Alignment.CenterHorizontally) {
                         Text(if(enabled) "%.1f".format(b.gain) else "—",fontSize=11.sp)
                         Canvas(Modifier.size(44.dp,158.dp).alpha(if(enabled) 1f else .42f).semantics {
-                            contentDescription=hz(b.hz)+" Гц"
+                            contentDescription=hz(b.hz)+" Hz"
                             if(enabled) {
                                 progressBarRangeInfo=ProgressBarRangeInfo(b.gain.toFloat(),-12f..12f,47)
                                 setProgress { gain(i,it.toDouble()); true }
@@ -180,71 +180,71 @@ fun EqualizerScreen(close:()->Unit) {
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                 TextButton({ gain(selected,band.gain-.5) },enabled=!band.pass() && band.hz<rate*.499) { Text("−0.5") }
-                Text("${hz(band.hz)} Гц · "+when {
-                    band.hz>=rate*.499 -> "недоступно"
+                Text("${hz(band.hz)} Hz · "+when {
+                    band.hz>=rate*.499 -> tr(R.string.ui_unavailable_109)
                     band.pass()->band.mode.name
-                    else->"%.1f дБ".format(band.gain)
+                    else->"%.1f dB".format(band.gain)
                 },fontSize=13.sp)
                 TextButton({ gain(selected,band.gain+.5) },enabled=!band.pass() && band.hz<rate*.499) { Text("+0.5") }
             }
             Row(Modifier.horizontalScroll(rememberScrollState())) {
-                TextButton({ name=""; action="Сохранить" }) { Text("Сохранить") }
-                TextButton({ importFile.launch(arrayOf("application/json","text/plain","application/octet-stream")) }) { Text("Импорт") }
-                TextButton({ export.launch("Saturn-Preset.json") }) { Text("Экспорт") }
+                TextButton({ name=""; action=tr(R.string.ui_save_45) }) { Text(tr(R.string.ui_save_45)) }
+                TextButton({ importFile.launch(arrayOf("application/json","text/plain","application/octet-stream")) }) { Text(tr(R.string.ui_import_86)) }
+                TextButton({ export.launch("Saturn-Preset.json") }) { Text(tr(R.string.ui_export_87)) }
             }
             if(problem.isNotBlank()) Text(problem)
             if(chosen!=null) Row(Modifier.horizontalScroll(rememberScrollState())) {
-                TextButton({ bus.save(custom+(editing to tone)) }) { Text("Обновить") }
-                TextButton({ name=editing; action="Переименовать" }) { Text("Переименовать") }
-                TextButton({ name="$editing 2"; action="Дублировать" }) { Text("Дублировать") }
-                TextButton({ action="Удалить" }) { Text("Удалить") }
+                TextButton({ bus.save(custom+(editing to tone)) }) { Text(tr(R.string.ui_refresh_12)) }
+                TextButton({ name=editing; action=tr(R.string.ui_rename_91) }) { Text(tr(R.string.ui_rename_91)) }
+                TextButton({ name="$editing 2"; action=tr(R.string.ui_duplicate_92) }) { Text(tr(R.string.ui_duplicate_92)) }
+                TextButton({ action=tr(R.string.ui_delete_93) }) { Text(tr(R.string.ui_delete_93)) }
             }
-            TextButton({ advanced=!advanced }) { Text(if(advanced) "Расширенные настройки  −" else "Расширенные настройки  +") }
+            TextButton({ advanced=!advanced }) { Text(if(advanced) tr(R.string.ui_advanced_settings_96) else tr(R.string.ui_advanced_settings_95)) }
             if(advanced) {
-                Toggle("Профили по типу устройства",auto,bus::automatic)
-                Adjust("Предусиление, дБ",tone.pre,-12.0,12.0,.5) { bus.set(tone.copy(pre=it)) }
-                Adjust("Бас, дБ",tone.bass,0.0,9.0,.5) { bus.set(tone.copy(bass=it)) }
+                Toggle(tr(R.string.ui_profiles_by_device_type_97),auto,bus::automatic)
+                Adjust(tr(R.string.ui_preamp_db_98),tone.pre,-12.0,12.0,.5) { bus.set(tone.copy(pre=it)) }
+                Adjust(tr(R.string.ui_bass_db_99),tone.bass,0.0,9.0,.5) { bus.set(tone.copy(bass=it)) }
                 if(channels==2) {
-                Toggle("Моно",tone.mono) { bus.set(tone.copy(mono=it)) }
-                if(!tone.mono) Adjust("Ширина стерео",tone.width,0.0,2.0,.05) { bus.set(tone.copy(width=it)) }
-                Adjust("Баланс L / R",tone.balance,-1.0,1.0,.05) { bus.set(tone.copy(balance=it)) }
-                } else Text("Баланс и ширина доступны для стерео",fontSize=12.sp)
-                Toggle("Тонкомпенсация",tone.loud) { bus.set(tone.copy(loud=it)) }
-                Toggle("Автозапас уровня",tone.safe) { bus.set(tone.copy(safe=it)) }
-                Text("Пиковый лимитер всегда включён при обработке.",fontSize=12.sp)
-                TextButton({ param=!param }) { Text("Параметрический режим · полоса ${selected+1}") }
+                Toggle(tr(R.string.ui_mono_100),tone.mono) { bus.set(tone.copy(mono=it)) }
+                if(!tone.mono) Adjust(tr(R.string.ui_stereo_width_101),tone.width,0.0,2.0,.05) { bus.set(tone.copy(width=it)) }
+                Adjust(tr(R.string.ui_balance_l_r_102),tone.balance,-1.0,1.0,.05) { bus.set(tone.copy(balance=it)) }
+                } else Text(tr(R.string.ui_balance_and_width_require_stereo_103),fontSize=12.sp)
+                Toggle(tr(R.string.ui_loudness_104),tone.loud) { bus.set(tone.copy(loud=it)) }
+                Toggle(tr(R.string.ui_automatic_headroom_105),tone.safe) { bus.set(tone.copy(safe=it)) }
+                Text(tr(R.string.ui_peak_limiter_is_always_active_during_processing_106),fontSize=12.sp)
+                TextButton({ param=!param }) { Text("Parametric EQ · band ${selected+1}") }
                 if(param) {
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         Mode.entries.forEach { mode ->
                             FilterChip(band.mode==mode,{ update(selected,band.copy(mode=mode)) },{ Text(mode.name) })
                         }
                     }
-                    Text("Частота · ${band.hz.roundToInt()} Гц")
+                    Text("Frequency · ${band.hz.roundToInt()} Hz")
                     Slider(log10(band.hz/20).toFloat(),{
                         update(selected,band.copy(hz=(20*10.0.pow(it.toDouble())).roundToInt().coerceIn(20,20000).toDouble()))
                     },valueRange=0f..3f)
                     Adjust("Q",band.q,.3,8.0,.05) { update(selected,band.copy(q=it)) }
-                    if(!band.pass()) Adjust("Усиление, дБ",band.gain,-12.0,12.0,.5) { gain(selected,it) }
-                    TextButton({ update(selected,Band(centers[selected].toDouble())) }) { Text("Сброс полосы") }
+                    if(!band.pass()) Adjust(tr(R.string.ui_gain_db_107),band.gain,-12.0,12.0,.5) { gain(selected,it) }
+                    TextButton({ update(selected,Band(centers[selected].toDouble())) }) { Text(tr(R.string.ui_reset_band_108)) }
                 }
             }
         }
     }
     if(action.isNotEmpty()) AlertDialog({ action="" },title={ Text(action) },text={
-        if(action=="Удалить") Text(editing) else OutlinedTextField(name,{ name=it.take(48) },singleLine=true,label={ Text("Название пресета") })
+        if(action==tr(R.string.ui_delete_93)) Text(editing) else OutlinedTextField(name,{ name=it.take(48) },singleLine=true,label={ Text(tr(R.string.ui_preset_name_94)) })
     },confirmButton={
         val key=name.trim()
         TextButton({
-            if(action=="Удалить") { bus.save(custom-editing); editing="" }
+            if(action==tr(R.string.ui_delete_93)) { bus.save(custom-editing); editing="" }
             else {
-                val rename=action=="Переименовать"
-                val copy=if(rename || action=="Дублировать") chosen ?: tone else tone
+                val rename=action==tr(R.string.ui_rename_91)
+                val copy=if(rename || action==tr(R.string.ui_duplicate_92)) chosen ?: tone else tone
                 bus.save((if(rename) custom-editing else custom)+(key to copy))
                 editing=key
             }
             action=""
-        },enabled=action=="Удалить" || (key.isNotEmpty() && key !in presets && key !in custom)) { Text(action) }
-    },dismissButton={ TextButton({ action="" }) { Text("Отмена") } })
+        },enabled=action==tr(R.string.ui_delete_93) || (key.isNotEmpty() && key !in presets && key !in custom)) { Text(action) }
+    },dismissButton={ TextButton({ action="" }) { Text(tr(R.string.ui_cancel_20)) } })
 }
 
 @Composable

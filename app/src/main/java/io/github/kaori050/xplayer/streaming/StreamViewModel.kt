@@ -1,5 +1,8 @@
 package io.github.kaori050.xplayer.streaming
 
+import io.github.kaori050.xplayer.R
+import io.github.kaori050.xplayer.tr
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,7 +43,7 @@ class StreamViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                state.value = state.value.copy(error = "Не удалось открыть подборки. Повторить")
+                state.value = state.value.copy(error = tr(R.string.ui_cannot_open_collections_retry_79))
             }
         }
     }
@@ -56,7 +59,7 @@ class StreamViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    state.value = state.value.copy(saving = false, error = "Не удалось сохранить изменения")
+                    state.value = state.value.copy(saving = false, error = tr(R.string.ui_cannot_save_changes_80))
                 }
             }
         }
@@ -100,7 +103,7 @@ class StreamViewModel(app: Application) : AndroidViewModel(app) {
             }.joinAll()
             ensureActive()
             state.value = state.value.copy(loading = false, more = cursors.isNotEmpty(),
-                notice = if (failed.isEmpty()) null else "Нет ответа от " + failed.joinToString())
+                notice = if (failed.isEmpty()) null else tr(R.string.ui_no_response_from_81) + failed.joinToString())
         }
     }
 }

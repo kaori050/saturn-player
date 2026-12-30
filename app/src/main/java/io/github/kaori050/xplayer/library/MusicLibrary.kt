@@ -4,7 +4,10 @@ import java.util.UUID
 
 data class Track(
     val uri: String, val title: String, val artist: String,
-    val filename: String, val durationMs: Long
+    val filename: String, val durationMs: Long,
+    val album: String = "", val albumArtist: String = "", val genre: String = "",
+    val year: Int = 0, val trackNumber: Int = 0, val disc: Int = 0,
+    val bytes: Long = 0, val format: String = "", val added: Long = 0, val modified: Long = 0
 )
 data class Folder(val uri: String, val name: String, val tracks: List<Track>)
 data class Album(

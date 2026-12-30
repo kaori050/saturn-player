@@ -69,7 +69,7 @@ internal fun Thumbnail(source: String, size: Dp = 44.dp) {
 }
 
 @Composable
-private fun BoxScope.Picture(source: String, edge: Int, fraction: Float = 0f) {
+internal fun BoxScope.Picture(source: String, edge: Int, fraction: Float = 0f) {
     val context = LocalContext.current.applicationContext
     // Reset synchronously on track changes. The small preview may only belong to this source.
     key(source) {
@@ -146,10 +146,7 @@ fun Progress(p:Player,item:MediaItem,mini:Boolean,modifier:Modifier) {
     if(mini) {
         Box(modifier) {
             Text(time,fontSize=10.sp,lineHeight=12.sp,modifier=Modifier.padding(start=72.dp))
-            Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
-                drawRect(ink.copy(alpha=.1f))
-                drawRect(ink,size=Size(size.width*f,size.height))
-            }
+            LinearSeek(p,item,Modifier.align(Alignment.BottomStart).fillMaxWidth().height(16.dp),false,false)
         }
     } else Column(modifier,horizontalAlignment=Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().aspectRatio(1.70f).semantics {
